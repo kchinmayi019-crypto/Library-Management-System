@@ -340,6 +340,13 @@ input {
     background: var(--forest-deep);
 }
 
+.login-button:disabled,
+.login-button:disabled:hover {
+    transform: none;
+    cursor: wait;
+    opacity: 0.78;
+}
+
 .login-button span {
     font-size: 18px;
     font-weight: 400;
@@ -351,6 +358,10 @@ input {
     color: #8a5a35;
     font-size: 13px;
     line-height: 1.5;
+}
+
+.form-message.is-success {
+    color: var(--forest);
 }
 
 .security-note {

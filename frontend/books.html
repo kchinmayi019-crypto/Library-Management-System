@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173f35">
+    <meta name="description" content="Manage the Evergreen Library book collection.">
+    <title>Books | Evergreen Library</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="books.css">
+    <script src="dashboard.js" defer></script>
+    <script src="books.js" defer></script>
+</head>
+<body>
+    <div class="dashboard-shell">
+        <aside class="sidebar" aria-label="Sidebar">
+            <a class="brand" href="dashboard.html" aria-label="Evergreen Library dashboard">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <path d="M5 7.5c4.1-.9 7.5-.1 11 2.2v17c-3.5-2.3-6.9-3.1-11-2.2v-17Z" />
+                        <path d="M27 7.5c-4.1-.9-7.5-.1-11 2.2v17c3.5-2.3 6.9-3.1 11-2.2v-17Z" />
+                    </svg>
+                </span>
+                <span class="brand-name">Evergreen <span>Library</span></span>
+            </a>
+
+            <p class="nav-heading">WORKSPACE</p>
+            <nav class="primary-nav" aria-label="Main navigation">
+                <a class="nav-link" href="dashboard.html">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+                        <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+                        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+                        <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                <a class="nav-link is-active" href="books.html" aria-current="page">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4 5.5c2.8-.7 5.2-.1 8 1.5v13c-2.8-1.6-5.2-2.2-8-1.5v-13Z" />
+                        <path d="M20 5.5c-2.8-.7-5.2-.1-8 1.5v13c2.8-1.6 5.2-2.2 8-1.5v-13Z" />
+                    </svg>
+                    <span>Books</span>
+                </a>
+                <span class="nav-link is-disabled" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="9" cy="8" r="3.2" />
+                        <path d="M3.5 19v-1.2a5.5 5.5 0 0 1 11 0V19h-11ZM16 5.2a3.2 3.2 0 0 1 0 6.2M17 14a4.8 4.8 0 0 1 3.5 4.6V19h-3" />
+                    </svg>
+                    <span>Students</span>
+                    <span class="coming-soon">Soon</span>
+                </span>
+                <span class="nav-link is-disabled" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4 5.5c2.8-.7 5.2-.1 8 1.5v13c-2.8-1.6-5.2-2.2-8-1.5v-13Z" />
+                        <path d="M20 5.5c-2.8-.7-5.2-.1-8 1.5v13c2.8-1.6 5.2-2.2 8-1.5v-13ZM15.5 9.5h2.8M16.9 8.1v2.8" />
+                    </svg>
+                    <span>Issue Books</span>
+                    <span class="coming-soon">Soon</span>
+                </span>
+                <span class="nav-link is-disabled" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M20 7v5h-5M4.8 9a7.5 7.5 0 0 1 12.6-2L20 9M4 17v-5h5m10.2 3a7.5 7.5 0 0 1-12.6 2L4 15" />
+                    </svg>
+                    <span>Return Books</span>
+                    <span class="coming-soon">Soon</span>
+                </span>
+                <span class="nav-link is-disabled" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3.5" y="5" width="17" height="14" rx="2" />
+                        <path d="M3.5 9.5h17M7.5 14h4M7.5 16.5h7" />
+                    </svg>
+                    <span>Fines</span>
+                    <span class="coming-soon">Soon</span>
+                </span>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-note">
+                    <span class="note-icon" aria-hidden="true">i</span>
+                    <span>Manage the library catalog.</span>
+                </div>
+                <a class="nav-link logout-link" id="logout-link" href="index.html">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M14 8l4 4-4 4M18 12H9" />
+                    </svg>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="topbar">
+                <div class="breadcrumb">Evergreen Library <span>/</span> Books</div>
+                <div class="admin-profile">
+                    <span class="avatar" id="admin-avatar" aria-hidden="true">A</span>
+                    <span class="profile-copy">
+                        <strong id="admin-name">Admin</strong>
+                        <span>Library administrator</span>
+                    </span>
+                </div>
+            </header>
+
+            <div class="page-content books-content">
+                <section class="page-heading" aria-labelledby="books-title">
+                    <div>
+                        <p class="eyebrow">COLLECTION MANAGEMENT</p>
+                        <h1 id="books-title">Books</h1>
+                        <p class="page-intro">Keep your catalog organized and up to date.</p>
+                    </div>
+                    <button class="primary-action" id="add-book-button" type="button">Add a book <span aria-hidden="true">+</span></button>
+                </section>
+
+                <section class="book-list-panel" aria-label="Book catalog">
+                    <form class="book-search" id="search-form">
+                        <div class="search-copy">
+                            <label for="book-search">Search your collection</label>
+                            <span>Find a title, author, or ISBN.</span>
+                        </div>
+                        <div class="search-controls">
+                            <input id="book-search" name="search" type="search" placeholder="Search books..." autocomplete="off">
+                            <button class="search-button" type="submit">Search</button>
+                            <button class="clear-button" id="clear-search" type="button">Clear</button>
+                        </div>
+                    </form>
+
+                    <p class="books-message" id="books-message" role="status" aria-live="polite"></p>
+
+                    <div class="table-scroll">
+                        <table class="books-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">ISBN</th>
+                                    <th scope="col">Title &amp; Author</th>
+                                    <th scope="col">Category</th>
+                                    <th scope="col">Publisher</th>
+                                    <th scope="col">Available / Total</th>
+                                    <th scope="col">Date added</th>
+                                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="books-list">
+                                <tr><td class="table-placeholder" colspan="8">Loading books...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <footer class="page-footer">Evergreen Library <span aria-hidden="true">·</span> Book catalog</footer>
+            </div>
+        </main>
+    </div>
+
+    <dialog class="book-dialog" id="book-dialog" aria-labelledby="dialog-title">
+        <div class="dialog-heading">
+            <div>
+                <p class="eyebrow">CATALOG ENTRY</p>
+                <h2 id="dialog-title">Add a book</h2>
+            </div>
+            <button class="dialog-close" id="close-dialog" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <form id="book-form">
+            <input id="book-id" name="id" type="hidden">
+            <div class="book-form-grid">
+                <div class="book-field field-wide">
+                    <label for="isbn">ISBN</label>
+                    <input id="isbn" name="isbn" type="text" maxlength="32" required>
+                </div>
+                <div class="book-field field-wide">
+                    <label for="title">Title</label>
+                    <input id="title" name="title" type="text" maxlength="200" required>
+                </div>
+                <div class="book-field">
+                    <label for="author">Author</label>
+                    <input id="author" name="author" type="text" maxlength="160" required>
+                </div>
+                <div class="book-field">
+                    <label for="category">Category</label>
+                    <input id="category" name="category" type="text" maxlength="100" required>
+                </div>
+                <div class="book-field field-wide">
+                    <label for="publisher">Publisher <span>(optional)</span></label>
+                    <input id="publisher" name="publisher" type="text" maxlength="160">
+                </div>
+                <div class="book-field">
+                    <label for="total-copies">Total copies</label>
+                    <input id="total-copies" name="total_copies" type="number" min="0" step="1" value="1" required>
+                </div>
+                <div class="book-field">
+                    <label for="available-copies">Available copies</label>
+                    <input id="available-copies" name="available_copies" type="number" min="0" step="1" value="1" required>
+                </div>
+            </div>
+            <p class="form-hint">Date added is recorded automatically. Available copies cannot exceed total copies.</p>
+            <p class="book-form-message" id="book-form-message" role="alert"></p>
+            <div class="dialog-actions">
+                <button class="cancel-button" id="cancel-book" type="button">Cancel</button>
+                <button class="primary-action save-button" id="save-book" type="submit">Save book</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>
