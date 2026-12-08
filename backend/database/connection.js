@@ -3,7 +3,7 @@ const Database = require("better-sqlite3");
 const path = require("path");
 
 // Create the database file path
-const dbPath = path.join(__dirname, "library.db");
+const dbPath = process.env.LIBRARY_DB_PATH || path.join(__dirname, "library.db");
 
 // Connect to the database
 const db = new Database(dbPath);

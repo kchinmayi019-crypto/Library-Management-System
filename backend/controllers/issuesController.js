@@ -91,17 +91,6 @@ const createIssueTransaction = db.transaction((studentId, bookId) => {
         return { error: "no_copies_available" };
     }
 
-    const availabilityUpdate = db
-        .prepare(
-            `UPDATE books
-             SET available_copies = available_copies - 1
-             WHERE id = ? AND available_copies > 0`
-        )
-        .run(bookId);
-    if (availabilityUpdate.changes !== 1) {
-        return { error: "no_copies_available" };
-    }
-
     const result = db
         .prepare(
             `INSERT INTO book_issues (
@@ -144,17 +133,6 @@ const returnIssueTransaction = db.transaction((issueId) => {
         .run(issueId);
     if (returnedIssue.changes !== 1) {
         return { error: "already_returned" };
-    }
-
-    const availabilityUpdate = db
-        .prepare(
-            `UPDATE books
-             SET available_copies = available_copies + 1
-             WHERE id = ? AND available_copies < total_copies`
-        )
-        .run(issue.book_id);
-    if (availabilityUpdate.changes !== 1) {
-        throw new Error("Book availability could not be updated for the returned issue.");
     }
 
     const updatedIssue = db.prepare(`${ISSUE_SELECT} WHERE issue.id = ?`).get(issueId);

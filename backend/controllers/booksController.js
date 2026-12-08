@@ -40,19 +40,7 @@ function validateBookInput(body, defaultAvailableCopies) {
         return { error: "total_copies must be a non-negative whole number." };
     }
 
-    book.available_copies =
-        body.available_copies === undefined && defaultAvailableCopies
-            ? book.total_copies
-            : body.available_copies;
-    if (
-        !Number.isInteger(book.available_copies) ||
-        book.available_copies < 0 ||
-        book.available_copies > book.total_copies
-    ) {
-        return {
-            error: "available_copies must be a whole number between zero and total_copies."
-        };
-    }
+    book.available_copies = defaultAvailableCopies ? book.total_copies : undefined;
 
     return { book };
 }
@@ -151,6 +139,52 @@ function createBook(req, res, next) {
     }
 }
 
+const updateBookTransaction = db.transaction((id, book) => {
+    const existingBook = db.prepare("SELECT id FROM books WHERE id = ?").get(id);
+    if (!existingBook) {
+        return { error: "book_not_found" };
+    }
+
+    const duplicate = db
+        .prepare("SELECT id FROM books WHERE isbn = ? COLLATE NOCASE AND id <> ?")
+        .get(book.isbn, id);
+    if (duplicate) {
+        return { error: "duplicate_isbn" };
+    }
+
+    const issuedCount = db
+        .prepare(
+            `SELECT COUNT(*) AS issued_count
+             FROM book_issues
+             WHERE book_id = ? AND status = 'issued'`
+        )
+        .get(id).issued_count;
+    if (book.total_copies < issuedCount) {
+        return { error: "total_below_issued", issuedCount };
+    }
+
+    const availableCopies = book.total_copies - issuedCount;
+    db.prepare(
+        `UPDATE books
+         SET isbn = ?, title = ?, author = ?, category = ?, publisher = ?,
+             total_copies = ?, available_copies = ?
+         WHERE id = ?`
+    ).run(
+        book.isbn,
+        book.title,
+        book.author,
+        book.category,
+        book.publisher,
+        book.total_copies,
+        availableCopies,
+        id
+    );
+
+    return {
+        book: db.prepare(`SELECT ${BOOK_COLUMNS} FROM books WHERE id = ?`).get(id)
+    };
+}).immediate;
+
 function updateBook(req, res, next) {
     const id = parseBookId(req.params.id);
     if (id === null) {
@@ -164,41 +198,31 @@ function updateBook(req, res, next) {
 
     const { book } = validation;
     try {
-        const existingBook = db.prepare("SELECT id FROM books WHERE id = ?").get(id);
-        if (!existingBook) {
+        const result = updateBookTransaction(id, book);
+        if (result.error === "book_not_found") {
             return res.status(404).json({ message: "Book not found." });
         }
-
-        const duplicate = db
-            .prepare("SELECT id FROM books WHERE isbn = ? COLLATE NOCASE AND id <> ?")
-            .get(book.isbn, id);
-        if (duplicate) {
+        if (result.error === "total_below_issued") {
+            return res.status(409).json({
+                message: `Total copies cannot be lower than the ${result.issuedCount} currently issued copies.`
+            });
+        }
+        if (result.error === "duplicate_isbn") {
             return res.status(409).json({ message: "A book with that ISBN already exists." });
         }
 
-        db.prepare(
-            `UPDATE books
-             SET isbn = ?, title = ?, author = ?, category = ?, publisher = ?,
-                 total_copies = ?, available_copies = ?
-             WHERE id = ?`
-        ).run(
-            book.isbn,
-            book.title,
-            book.author,
-            book.category,
-            book.publisher,
-            book.total_copies,
-            book.available_copies,
-            id
-        );
-        const updatedBook = db
-            .prepare(`SELECT ${BOOK_COLUMNS} FROM books WHERE id = ?`)
-            .get(id);
-
-        return res.status(200).json({ book: updatedBook });
+        return res.status(200).json({ book: result.book });
     } catch (error) {
         if (isUniqueConstraint(error)) {
             return res.status(409).json({ message: "A book with that ISBN already exists." });
+        }
+        if (
+            error.code === "SQLITE_CONSTRAINT_TRIGGER" &&
+            error.message.includes("Book inventory must match")
+        ) {
+            return res.status(409).json({
+                message: "Book inventory changed; reload the book details and try again."
+            });
         }
         return next(error);
     }

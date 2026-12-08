@@ -94,3 +94,126 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_fines_payment_status
         ON fines(payment_status);
 `);
+
+const inventoryTriggerNames = [
+    "books_inventory_insert_guard",
+    "books_inventory_update_guard",
+    "book_issues_insert_availability_guard",
+    "book_issues_insert_availability_update",
+    "book_issues_return_availability_guard",
+    "book_issues_return_availability_update",
+    "book_issues_reopen_guard"
+];
+const installedInventoryTriggers = db
+    .prepare(
+        `SELECT name
+         FROM sqlite_master
+         WHERE type = 'trigger' AND name IN (${inventoryTriggerNames.map(() => "?").join(", ")})`
+    )
+    .all(...inventoryTriggerNames);
+
+if (installedInventoryTriggers.length !== inventoryTriggerNames.length) {
+    const inventoryMismatches = db
+        .prepare(
+            `SELECT
+                book.id,
+                book.total_copies,
+                book.available_copies,
+                COUNT(issue.id) AS issued_count
+             FROM books AS book
+             LEFT JOIN book_issues AS issue
+                ON issue.book_id = book.id AND issue.status = 'issued'
+             GROUP BY book.id
+             HAVING book.available_copies <> book.total_copies - COUNT(issue.id)
+                 OR COUNT(issue.id) > book.total_copies
+             ORDER BY book.id`
+        )
+        .all();
+
+    if (inventoryMismatches.length > 0) {
+        const bookIds = inventoryMismatches.map((book) => book.id).join(", ");
+        throw new Error(
+            `Cannot install inventory guards because inventory is inconsistent for book IDs: ${bookIds}.`
+        );
+    }
+
+    db.transaction(() => {
+        db.exec(`
+            CREATE TRIGGER IF NOT EXISTS books_inventory_insert_guard
+            BEFORE INSERT ON books
+            WHEN NEW.available_copies <> NEW.total_copies
+            BEGIN
+                SELECT RAISE(ABORT, 'New books must start with all copies available.');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS books_inventory_update_guard
+            BEFORE UPDATE OF total_copies, available_copies ON books
+            WHEN NEW.total_copies < (
+                    SELECT COUNT(*)
+                    FROM book_issues
+                    WHERE book_id = OLD.id AND status = 'issued'
+                )
+                OR (
+                    NEW.available_copies >= 0
+                    AND NEW.available_copies <= NEW.total_copies
+                    AND NEW.available_copies <> NEW.total_copies - (
+                        SELECT COUNT(*)
+                        FROM book_issues
+                        WHERE book_id = OLD.id AND status = 'issued'
+                    )
+                )
+            BEGIN
+                SELECT RAISE(ABORT, 'Book inventory must match its active issue records.');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS book_issues_insert_availability_guard
+            BEFORE INSERT ON book_issues
+            WHEN NEW.status = 'issued'
+                AND COALESCE(
+                    (SELECT available_copies FROM books WHERE id = NEW.book_id),
+                    0
+                ) < 1
+            BEGIN
+                SELECT RAISE(ABORT, 'No copies are available to issue.');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS book_issues_insert_availability_update
+            AFTER INSERT ON book_issues
+            WHEN NEW.status = 'issued'
+            BEGIN
+                UPDATE books
+                SET available_copies = available_copies - 1
+                WHERE id = NEW.book_id;
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS book_issues_return_availability_guard
+            BEFORE UPDATE OF status ON book_issues
+            WHEN OLD.status = 'issued'
+                AND NEW.status = 'returned'
+                AND (
+                    SELECT available_copies >= total_copies
+                    FROM books
+                    WHERE id = OLD.book_id
+                )
+            BEGIN
+                SELECT RAISE(ABORT, 'Book availability is already at its total copy count.');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS book_issues_return_availability_update
+            AFTER UPDATE OF status ON book_issues
+            WHEN OLD.status = 'issued' AND NEW.status = 'returned'
+            BEGIN
+                UPDATE books
+                SET available_copies = available_copies + 1
+                WHERE id = NEW.book_id;
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS book_issues_reopen_guard
+            BEFORE UPDATE OF status ON book_issues
+            WHEN OLD.status = 'returned' AND NEW.status = 'issued'
+            BEGIN
+                SELECT RAISE(ABORT, 'Returned issue records cannot be reopened.');
+            END;
+        `);
+    })();
+}
