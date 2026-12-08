@@ -54,6 +54,12 @@ db.exec(`
         ON book_issues(student_id);
     CREATE INDEX IF NOT EXISTS idx_book_issues_book_id
         ON book_issues(book_id);
+    CREATE INDEX IF NOT EXISTS idx_book_issues_status_due_date
+        ON book_issues(status, due_date);
+    CREATE INDEX IF NOT EXISTS idx_book_issues_issue_date
+        ON book_issues(issue_date);
+    CREATE INDEX IF NOT EXISTS idx_book_issues_status_return_date
+        ON book_issues(status, return_date);
 
     CREATE TABLE IF NOT EXISTS fines (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -85,4 +91,6 @@ db.exec(`
 
     CREATE INDEX IF NOT EXISTS idx_fine_payments_fine_id
         ON fine_payments(fine_id);
+    CREATE INDEX IF NOT EXISTS idx_fines_payment_status
+        ON fines(payment_status);
 `);

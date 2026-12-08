@@ -271,7 +271,7 @@ a.nav-link:hover,
     font-size: 13px;
 }
 
-.sample-badge {
+.live-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -286,7 +286,7 @@ a.nav-link:hover,
     white-space: nowrap;
 }
 
-.sample-badge span {
+.live-badge span {
     width: 7px;
     height: 7px;
     border-radius: 50%;
@@ -353,6 +353,26 @@ a.nav-link:hover,
     color: #a46146;
 }
 
+.copies-icon {
+    background: #e9eee4;
+    color: #60734f;
+}
+
+.returned-icon {
+    background: #f1ecdd;
+    color: #947943;
+}
+
+.collected-icon {
+    background: #e8eee8;
+    color: #4a7563;
+}
+
+.pending-icon {
+    background: #f4e9e1;
+    color: #a46146;
+}
+
 .card-trend {
     color: #849080;
     font-size: 10px;
@@ -370,10 +390,11 @@ a.nav-link:hover,
 }
 
 .card-value {
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--ink);
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 34px;
+    font-size: clamp(24px, 2.4vw, 34px);
     letter-spacing: -0.04em;
     line-height: 1.2;
 }
@@ -424,6 +445,12 @@ a.nav-link:hover,
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.activity-empty {
+    padding: 24px 0;
+    color: #8a9489;
+    font-size: 12px;
 }
 
 .activity-item {
@@ -511,10 +538,18 @@ a.nav-link:hover,
     white-space: nowrap;
 }
 
-.sample-note {
-    margin: 9px 0 0;
-    color: #929b91;
-    font-size: 10px;
+.dashboard-status {
+    margin: -13px 0 15px;
+    color: #66776c;
+    font-size: 11px;
+}
+
+.dashboard-status:empty {
+    display: none;
+}
+
+.dashboard-status.is-error {
+    color: #9c5e4d;
 }
 
 .page-footer {
