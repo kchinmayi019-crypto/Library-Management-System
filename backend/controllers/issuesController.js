@@ -1,0 +1,136 @@
+const db = require("../database/connection");
+
+const ISSUE_SELECT = `
+    SELECT
+        issue.id,
+        issue.student_id,
+        student.usn,
+        student.name AS student_name,
+        issue.book_id,
+        book.isbn,
+        book.title AS book_title,
+        issue.issue_date,
+        issue.due_date,
+        issue.return_date,
+        issue.status
+    FROM book_issues AS issue
+    JOIN students AS student ON student.id = issue.student_id
+    JOIN books AS book ON book.id = issue.book_id
+`;
+
+function parsePositiveId(value) {
+    if (
+        (typeof value !== "number" && typeof value !== "string") ||
+        (typeof value === "string" && !/^[1-9]\d*$/.test(value))
+    ) {
+        return null;
+    }
+
+    const id = Number(value);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function listIssues(req, res, next) {
+    try {
+        const search = req.query.search;
+        if (search !== undefined && typeof search !== "string") {
+            return res.status(400).json({ message: "search must be a single text value." });
+        }
+
+        const term = search ? `%${search.trim()}%` : "";
+        let query = ISSUE_SELECT;
+        const parameters = [];
+
+        if (term) {
+            query += `
+                WHERE student.usn LIKE ? COLLATE NOCASE
+                   OR student.name LIKE ? COLLATE NOCASE
+                   OR book.isbn LIKE ? COLLATE NOCASE
+                   OR book.title LIKE ? COLLATE NOCASE
+            `;
+            parameters.push(term, term, term, term);
+        }
+
+        query += " ORDER BY issue.id DESC";
+        const issues = db.prepare(query).all(...parameters);
+        return res.status(200).json({ issues });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+const createIssueTransaction = db.transaction((studentId, bookId) => {
+    const student = db.prepare("SELECT id FROM students WHERE id = ?").get(studentId);
+    if (!student) {
+        return { error: "student_not_found" };
+    }
+
+    const book = db
+        .prepare("SELECT id, available_copies FROM books WHERE id = ?")
+        .get(bookId);
+    if (!book) {
+        return { error: "book_not_found" };
+    }
+    if (book.available_copies < 1) {
+        return { error: "no_copies_available" };
+    }
+
+    const availabilityUpdate = db
+        .prepare(
+            `UPDATE books
+             SET available_copies = available_copies - 1
+             WHERE id = ? AND available_copies > 0`
+        )
+        .run(bookId);
+    if (availabilityUpdate.changes !== 1) {
+        return { error: "no_copies_available" };
+    }
+
+    const result = db
+        .prepare(
+            `INSERT INTO book_issues (
+                student_id, book_id, issue_date, due_date, return_date, status
+            ) VALUES (?, ?, date('now'), date('now', '+14 days'), NULL, 'issued')`
+        )
+        .run(studentId, bookId);
+    const issue = db.prepare(`${ISSUE_SELECT} WHERE issue.id = ?`).get(result.lastInsertRowid);
+
+    return { issue };
+}).immediate;
+
+function createIssue(req, res, next) {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+        return res.status(400).json({ message: "Student and book IDs are required." });
+    }
+
+    const studentId = parsePositiveId(req.body.student_id);
+    const bookId = parsePositiveId(req.body.book_id);
+    if (studentId === null || bookId === null) {
+        return res.status(400).json({
+            message: "student_id and book_id must be positive whole numbers."
+        });
+    }
+
+    try {
+        const result = createIssueTransaction(studentId, bookId);
+
+        if (result.error === "student_not_found") {
+            return res.status(404).json({ message: "Student not found." });
+        }
+        if (result.error === "book_not_found") {
+            return res.status(404).json({ message: "Book not found." });
+        }
+        if (result.error === "no_copies_available") {
+            return res.status(409).json({ message: "No copies of this book are currently available." });
+        }
+
+        return res.status(201).json({
+            message: "Book issued successfully.",
+            issue: result.issue
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+module.exports = { listIssues, createIssue };

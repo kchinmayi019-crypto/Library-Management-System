@@ -54,6 +54,14 @@ function isUniqueConstraint(error) {
     return error.code === "SQLITE_CONSTRAINT_UNIQUE";
 }
 
+function isForeignKeyConstraint(error) {
+    return (
+        error.code === "SQLITE_CONSTRAINT_FOREIGNKEY" ||
+        (error.code === "SQLITE_CONSTRAINT_TRIGGER" &&
+            error.message === "FOREIGN KEY constraint failed")
+    );
+}
+
 function listStudents(req, res, next) {
     try {
         const search = req.query.search;
@@ -187,6 +195,11 @@ function deleteStudent(req, res, next) {
 
         return res.status(200).json({ message: "Student deleted successfully." });
     } catch (error) {
+        if (isForeignKeyConstraint(error)) {
+            return res.status(409).json({
+                message: "This student is referenced by issue records and cannot be deleted."
+            });
+        }
         return next(error);
     }
 }

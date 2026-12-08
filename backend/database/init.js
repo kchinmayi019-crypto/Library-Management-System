@@ -32,4 +32,26 @@ db.exec(`
         department TEXT NOT NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS book_issues (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        book_id INTEGER NOT NULL,
+        issue_date TEXT NOT NULL,
+        due_date TEXT NOT NULL,
+        return_date TEXT,
+        status TEXT NOT NULL DEFAULT 'issued'
+            CHECK (status IN ('issued', 'returned')),
+        FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE RESTRICT,
+        FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE RESTRICT,
+        CHECK (
+            (status = 'issued' AND return_date IS NULL) OR
+            (status = 'returned' AND return_date IS NOT NULL)
+        )
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_book_issues_student_id
+        ON book_issues(student_id);
+    CREATE INDEX IF NOT EXISTS idx_book_issues_book_id
+        ON book_issues(book_id);
 `);
