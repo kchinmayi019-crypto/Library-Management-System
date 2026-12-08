@@ -15,6 +15,7 @@ app.use(cors());
 app.use(express.json());
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/books", require("./routes/booksRoutes"));
+app.use("/api/students", require("./routes/studentsRoutes"));
 
 app.get("/", (req, res) => {
     res.send("Library Management System Backend is running!");
