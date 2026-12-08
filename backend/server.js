@@ -17,6 +17,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/books", require("./routes/booksRoutes"));
 app.use("/api/students", require("./routes/studentsRoutes"));
 app.use("/api/issues", require("./routes/issuesRoutes"));
+app.use("/api/fines", require("./routes/finesRoutes"));
 
 app.get("/", (req, res) => {
     res.send("Library Management System Backend is running!");

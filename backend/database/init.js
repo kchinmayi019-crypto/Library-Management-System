@@ -54,4 +54,35 @@ db.exec(`
         ON book_issues(student_id);
     CREATE INDEX IF NOT EXISTS idx_book_issues_book_id
         ON book_issues(book_id);
+
+    CREATE TABLE IF NOT EXISTS fines (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        issue_id INTEGER NOT NULL UNIQUE,
+        overdue_days INTEGER NOT NULL CHECK (overdue_days > 0),
+        daily_rate_paise INTEGER NOT NULL CHECK (daily_rate_paise > 0),
+        total_amount_paise INTEGER NOT NULL CHECK (total_amount_paise > 0),
+        amount_paid_paise INTEGER NOT NULL DEFAULT 0 CHECK (
+            amount_paid_paise >= 0 AND amount_paid_paise <= total_amount_paise
+        ),
+        payment_status TEXT NOT NULL DEFAULT 'Pending'
+            CHECK (payment_status IN ('Pending', 'Paid')),
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (issue_id) REFERENCES book_issues(id) ON DELETE RESTRICT,
+        CHECK (
+            (amount_paid_paise = total_amount_paise AND payment_status = 'Paid') OR
+            (amount_paid_paise < total_amount_paise AND payment_status = 'Pending')
+        )
+    );
+
+    CREATE TABLE IF NOT EXISTS fine_payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        fine_id INTEGER NOT NULL,
+        amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+        paid_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (fine_id) REFERENCES fines(id) ON DELETE RESTRICT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_fine_payments_fine_id
+        ON fine_payments(fine_id);
 `);
