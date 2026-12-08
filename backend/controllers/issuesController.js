@@ -36,21 +36,37 @@ function listIssues(req, res, next) {
         if (search !== undefined && typeof search !== "string") {
             return res.status(400).json({ message: "search must be a single text value." });
         }
+        const status = req.query.status;
+        if (
+            status !== undefined &&
+            (typeof status !== "string" || !["issued", "returned"].includes(status))
+        ) {
+            return res.status(400).json({ message: "status must be issued or returned." });
+        }
 
         const term = search ? `%${search.trim()}%` : "";
         let query = ISSUE_SELECT;
         const parameters = [];
+        const conditions = [];
 
         if (term) {
-            query += `
-                WHERE student.usn LIKE ? COLLATE NOCASE
+            conditions.push(`(
+                student.usn LIKE ? COLLATE NOCASE
                    OR student.name LIKE ? COLLATE NOCASE
                    OR book.isbn LIKE ? COLLATE NOCASE
                    OR book.title LIKE ? COLLATE NOCASE
-            `;
+            )`);
             parameters.push(term, term, term, term);
         }
 
+        if (status !== undefined) {
+            conditions.push("issue.status = ?");
+            parameters.push(status);
+        }
+
+        if (conditions.length > 0) {
+            query += ` WHERE ${conditions.join(" AND ")}`;
+        }
         query += " ORDER BY issue.id DESC";
         const issues = db.prepare(query).all(...parameters);
         return res.status(200).json({ issues });
@@ -98,6 +114,85 @@ const createIssueTransaction = db.transaction((studentId, bookId) => {
     return { issue };
 }).immediate;
 
+const returnIssueTransaction = db.transaction((issueId) => {
+    const issue = db
+        .prepare("SELECT id, book_id, status FROM book_issues WHERE id = ?")
+        .get(issueId);
+    if (!issue) {
+        return { error: "issue_not_found" };
+    }
+    if (issue.status !== "issued") {
+        return { error: "already_returned" };
+    }
+
+    const book = db
+        .prepare("SELECT total_copies, available_copies FROM books WHERE id = ?")
+        .get(issue.book_id);
+    if (!book) {
+        return { error: "book_not_found" };
+    }
+    if (book.available_copies >= book.total_copies) {
+        return { error: "availability_at_limit" };
+    }
+
+    const returnedIssue = db
+        .prepare(
+            `UPDATE book_issues
+             SET return_date = date('now'), status = 'returned'
+             WHERE id = ? AND status = 'issued'`
+        )
+        .run(issueId);
+    if (returnedIssue.changes !== 1) {
+        return { error: "already_returned" };
+    }
+
+    const availabilityUpdate = db
+        .prepare(
+            `UPDATE books
+             SET available_copies = available_copies + 1
+             WHERE id = ? AND available_copies < total_copies`
+        )
+        .run(issue.book_id);
+    if (availabilityUpdate.changes !== 1) {
+        throw new Error("Book availability could not be updated for the returned issue.");
+    }
+
+    const updatedIssue = db.prepare(`${ISSUE_SELECT} WHERE issue.id = ?`).get(issueId);
+    return { issue: updatedIssue };
+}).immediate;
+
+function returnIssue(req, res, next) {
+    const issueId = parsePositiveId(req.params.id);
+    if (issueId === null) {
+        return res.status(400).json({ message: "Issue ID must be a positive whole number." });
+    }
+
+    try {
+        const result = returnIssueTransaction(issueId);
+        if (result.error === "issue_not_found") {
+            return res.status(404).json({ message: "Issue record not found." });
+        }
+        if (result.error === "already_returned") {
+            return res.status(409).json({ message: "This issue has already been returned." });
+        }
+        if (result.error === "book_not_found") {
+            return res.status(409).json({ message: "The book for this issue no longer exists." });
+        }
+        if (result.error === "availability_at_limit") {
+            return res.status(409).json({
+                message: "Book availability is already at its total copy count."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Book returned successfully.",
+            issue: result.issue
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
 function createIssue(req, res, next) {
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
         return res.status(400).json({ message: "Student and book IDs are required." });
@@ -133,4 +228,4 @@ function createIssue(req, res, next) {
     }
 }
 
-module.exports = { listIssues, createIssue };
+module.exports = { listIssues, createIssue, returnIssue };

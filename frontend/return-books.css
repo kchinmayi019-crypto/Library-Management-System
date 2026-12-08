@@ -1,0 +1,229 @@
+.returns-content {
+    max-width: 1440px;
+}
+
+.returns-panel {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    box-shadow: 0 5px 16px rgba(37, 55, 45, 0.025);
+}
+
+.returns-search {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 21px 23px;
+    border-bottom: 1px solid var(--line);
+}
+
+.returns-search-copy {
+    display: grid;
+    gap: 5px;
+}
+
+.returns-search-copy label {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.returns-search-copy span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.returns-search-controls {
+    display: flex;
+    width: min(100%, 500px);
+    gap: 8px;
+}
+
+.returns-search-controls input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    outline: none;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+}
+
+.returns-search-controls input:focus {
+    border-color: #527b65;
+    box-shadow: 0 0 0 3px rgba(82, 123, 101, 0.13);
+}
+
+.primary-action,
+.secondary-action {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--forest);
+    color: var(--paper);
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.primary-action:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: var(--forest-deep);
+}
+
+.secondary-action {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: #5e6f64;
+}
+
+.secondary-action:hover {
+    background: #f3f3ec;
+}
+
+.primary-action:focus-visible,
+.secondary-action:focus-visible,
+.return-action:focus-visible {
+    outline: 3px solid #a6b87f;
+    outline-offset: 3px;
+}
+
+.returns-message {
+    min-height: 0;
+    margin: 0;
+    color: #9c5e4d;
+    font-size: 12px;
+}
+
+.returns-message:not(:empty) {
+    padding: 11px 23px 0;
+}
+
+.returns-message.is-success {
+    color: var(--forest);
+}
+
+.returns-table-scroll {
+    overflow-x: auto;
+}
+
+.returns-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.returns-table th {
+    padding: 13px 15px;
+    background: #f8f8f2;
+    color: #7e897f;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.returns-table td {
+    padding: 13px 15px;
+    border-top: 1px solid #eeefe9;
+    color: #536159;
+    font-size: 11px;
+    vertical-align: middle;
+}
+
+.returns-table tbody tr:hover {
+    background: #fcfcf8;
+}
+
+.return-student-cell,
+.return-book-cell {
+    min-width: 140px;
+    color: var(--ink) !important;
+    font-weight: 650;
+}
+
+.return-usn-cell,
+.return-isbn-cell {
+    color: var(--forest) !important;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.return-action {
+    min-height: 31px;
+    padding: 0 10px;
+    border: 1px solid #dfe5d6;
+    border-radius: 6px;
+    background: #f3f6ec;
+    color: var(--forest);
+    cursor: pointer;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.return-action:hover:not(:disabled) {
+    border-color: #b7c1aa;
+    background: #e9eee0;
+}
+
+.return-action:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.return-table-placeholder {
+    height: 92px;
+    color: #8a9489 !important;
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .returns-search {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .returns-search-controls {
+        width: 100%;
+    }
+}
+
+@media (max-width: 560px) {
+    .returns-content {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .returns-search {
+        padding: 17px 15px;
+    }
+
+    .returns-search-controls {
+        flex-wrap: wrap;
+    }
+
+    .returns-search-controls input {
+        flex-basis: 100%;
+    }
+
+    .returns-table th,
+    .returns-table td {
+        padding-right: 11px;
+        padding-left: 11px;
+    }
+}
