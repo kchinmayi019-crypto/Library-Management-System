@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173f35">
+    <meta name="description" content="Administrator sign in for the Library Management System.">
+    <title>Admin Login | Library Management System</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <main class="login-layout">
+        <section class="brand-panel" aria-labelledby="brand-title">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <path d="M5 7.5c4.1-.9 7.5-.1 11 2.2v17c-3.5-2.3-6.9-3.1-11-2.2v-17Z" />
+                        <path d="M27 7.5c-4.1-.9-7.5-.1-11 2.2v17c3.5-2.3 6.9-3.1 11-2.2v-17Z" />
+                        <path d="M9 12c1.7 0 3.2.3 4.7 1.1M9 16c1.7 0 3.2.3 4.7 1.1M23 12c-1.7 0-3.2.3-4.7 1.1M23 16c-1.7 0-3.2.3-4.7 1.1" />
+                    </svg>
+                </span>
+                <span>Evergreen Library</span>
+            </div>
+
+            <div class="brand-copy">
+                <p class="eyebrow">Library Management System</p>
+                <h1 id="brand-title">A world of stories, <em>well managed.</em></h1>
+                <p class="brand-description">Bring your library together in one thoughtful space. Sign in to manage books, members, and the stories they share.</p>
+            </div>
+
+            <div class="book-illustration" aria-hidden="true">
+                <div class="illustration-glow"></div>
+                <div class="shelf">
+                    <span class="book book-one"><i></i></span>
+                    <span class="book book-two"><i></i></span>
+                    <span class="book book-three"><i></i></span>
+                    <span class="book book-four"><i></i></span>
+                    <span class="book book-five"><i></i></span>
+                    <span class="book book-six"><i></i></span>
+                </div>
+                <div class="shelf shelf-bottom">
+                    <span class="book book-seven"><i></i></span>
+                    <span class="book book-eight"><i></i></span>
+                    <span class="book book-nine"><i></i></span>
+                    <span class="book book-ten"><i></i></span>
+                    <span class="book book-eleven"><i></i></span>
+                </div>
+                <p class="illustration-caption">Make room for every story.</p>
+            </div>
+
+            <p class="panel-footer">A little more wonder, on every shelf.</p>
+        </section>
+
+        <section class="form-panel" aria-labelledby="login-title">
+            <div class="form-wrap">
+                <p class="form-kicker">ADMIN PORTAL</p>
+                <h2 id="login-title">Your library, in good hands.</h2>
+                <p class="form-intro">Sign in with your administrator account to continue.</p>
+
+                <form id="login-form" method="post">
+                    <div class="field">
+                        <label for="email">Email address</label>
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            placeholder="you@library.com"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <div class="password-field">
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button
+                                class="password-toggle"
+                                id="password-toggle"
+                                type="button"
+                                aria-label="Show password"
+                                aria-controls="password"
+                                aria-pressed="false"
+                            >
+                                <svg class="eye-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" />
+                                    <circle cx="12" cy="12" r="2.7" />
+                                </svg>
+                                <span id="password-toggle-label">Show</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button class="login-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                    <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+                </form>
+
+                <p class="security-note">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <rect x="4" y="8.5" width="12" height="9" rx="2" />
+                        <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" />
+                    </svg>
+                    Secure access for library administrators
+                </p>
+            </div>
+            <footer class="form-footer">Library Management System <span aria-hidden="true">·</span> Admin sign in</footer>
+        </section>
+    </main>
+</body>
+</html>
