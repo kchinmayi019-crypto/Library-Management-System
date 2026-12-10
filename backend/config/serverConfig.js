@@ -3,7 +3,7 @@ const LOCAL_DEVELOPMENT_ORIGINS = [
     "http://127.0.0.1:5501"
 ];
 const ALLOWED_METHODS = ["GET", "POST", "PUT", "DELETE", "OPTIONS"];
-const ALLOWED_HEADERS = ["Authorization", "Content-Type"];
+const ALLOWED_HEADERS = ["Authorization", "Content-Type", "Idempotency-Key"];
 
 function parsePort(value) {
     if (value === undefined || value === "") {

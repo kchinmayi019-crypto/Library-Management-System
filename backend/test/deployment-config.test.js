@@ -140,7 +140,7 @@ test("CORS allows configured origins and authenticated Bearer requests only", as
             headers: {
                 Origin: "http://127.0.0.1:5501",
                 "Access-Control-Request-Method": "GET",
-                "Access-Control-Request-Headers": "authorization"
+                "Access-Control-Request-Headers": "authorization,idempotency-key"
             }
         });
         assert.equal(preflight.status, 204);
@@ -150,6 +150,7 @@ test("CORS allows configured origins and authenticated Bearer requests only", as
         );
         assert.match(preflight.headers.get("access-control-allow-methods"), /GET/);
         assert.match(preflight.headers.get("access-control-allow-headers"), /authorization/i);
+        assert.match(preflight.headers.get("access-control-allow-headers"), /idempotency-key/i);
         assert.equal(preflight.headers.get("access-control-allow-credentials"), null);
 
         const authenticated = await fetch(`${baseUrl}/api/books`, {

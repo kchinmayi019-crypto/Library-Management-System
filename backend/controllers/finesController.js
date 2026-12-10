@@ -98,7 +98,25 @@ function listFines(req, res, next) {
     }
 }
 
-const recordFinePaymentTransaction = db.transaction((fineId, amountPaise) => {
+const recordFinePaymentTransaction = db.transaction((fineId, amountPaise, idempotencyKey) => {
+    const previousPayment = db
+        .prepare(
+            `SELECT id, fine_id, amount_paise, response_json
+             FROM fine_payments
+             WHERE idempotency_key = ?`
+        )
+        .get(idempotencyKey);
+
+    if (previousPayment) {
+        if (previousPayment.fine_id !== fineId || previousPayment.amount_paise !== amountPaise) {
+            return { error: "idempotency_key_conflict" };
+        }
+        if (!previousPayment.response_json) {
+            throw new Error("Stored result for the idempotent fine payment is missing.");
+        }
+        return { body: JSON.parse(previousPayment.response_json) };
+    }
+
     refreshOverdueFines();
 
     const fine = db
@@ -121,8 +139,11 @@ const recordFinePaymentTransaction = db.transaction((fineId, amountPaise) => {
     }
 
     const paymentResult = db
-        .prepare("INSERT INTO fine_payments (fine_id, amount_paise) VALUES (?, ?)")
-        .run(fineId, amountPaise);
+        .prepare(
+            `INSERT INTO fine_payments (fine_id, amount_paise, idempotency_key)
+             VALUES (?, ?, ?)`
+        )
+        .run(fineId, amountPaise, idempotencyKey);
     const amountPaidPaise = fine.amount_paid_paise + amountPaise;
     const paymentStatus = amountPaidPaise === fine.total_amount_paise ? "Paid" : "Pending";
     const updateResult = db
@@ -140,13 +161,43 @@ const recordFinePaymentTransaction = db.transaction((fineId, amountPaise) => {
         .prepare("SELECT id, amount_paise, paid_at FROM fine_payments WHERE id = ?")
         .get(paymentResult.lastInsertRowid);
     const updatedFine = db.prepare(`${FINE_COLUMNS} WHERE fine.id = ?`).get(fineId);
-    return { payment, fine: updatedFine };
+    const body = {
+        message: "Fine payment recorded successfully.",
+        payment: {
+            id: payment.id,
+            amount: payment.amount_paise / 100,
+            paid_at: payment.paid_at
+        },
+        fine: toFineResponse(updatedFine)
+    };
+
+    const storedResponse = db
+        .prepare(
+            `UPDATE fine_payments
+             SET response_json = ?
+             WHERE id = ?`
+        )
+        .run(JSON.stringify(body), payment.id);
+    if (storedResponse.changes !== 1) {
+        throw new Error("Fine payment idempotency result could not be stored.");
+    }
+
+    return { body };
 }).immediate;
 
 function recordFinePayment(req, res, next) {
     const fineId = parsePositiveId(req.params.fineId);
     if (fineId === null) {
         return res.status(400).json({ message: "Fine ID must be a positive whole number." });
+    }
+    const idempotencyKey = req.get("Idempotency-Key");
+    if (
+        typeof idempotencyKey !== "string" ||
+        !/^[\x21-\x7E]{1,128}$/.test(idempotencyKey)
+    ) {
+        return res.status(400).json({
+            message: "A valid Idempotency-Key header of 1 to 128 visible ASCII characters is required."
+        });
     }
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
         return res.status(400).json({ message: "A payment amount is required." });
@@ -160,9 +211,14 @@ function recordFinePayment(req, res, next) {
     }
 
     try {
-        const result = recordFinePaymentTransaction(fineId, amountPaise);
+        const result = recordFinePaymentTransaction(fineId, amountPaise, idempotencyKey);
         if (result.error === "fine_not_found") {
             return res.status(404).json({ message: "Fine record not found." });
+        }
+        if (result.error === "idempotency_key_conflict") {
+            return res.status(409).json({
+                message: "This Idempotency-Key was already used with different payment details."
+            });
         }
         if (result.error === "already_paid") {
             return res.status(409).json({ message: "This fine has already been paid in full." });
@@ -171,15 +227,7 @@ function recordFinePayment(req, res, next) {
             return res.status(409).json({ message: "Payment cannot exceed the outstanding balance." });
         }
 
-        return res.status(201).json({
-            message: "Fine payment recorded successfully.",
-            payment: {
-                id: result.payment.id,
-                amount: result.payment.amount_paise / 100,
-                paid_at: result.payment.paid_at
-            },
-            fine: toFineResponse(result.fine)
-        });
+        return res.status(201).json(result.body);
     } catch (error) {
         return next(error);
     }

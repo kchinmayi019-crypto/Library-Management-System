@@ -86,6 +86,8 @@ db.exec(`
         fine_id INTEGER NOT NULL,
         amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
         paid_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        idempotency_key TEXT,
+        response_json TEXT,
         FOREIGN KEY (fine_id) REFERENCES fines(id) ON DELETE RESTRICT
     );
 
@@ -93,6 +95,23 @@ db.exec(`
         ON fine_payments(fine_id);
     CREATE INDEX IF NOT EXISTS idx_fines_payment_status
         ON fines(payment_status);
+`);
+
+const finePaymentColumns = new Set(
+    db.prepare("PRAGMA table_info(fine_payments)").all().map((column) => column.name)
+);
+
+if (!finePaymentColumns.has("idempotency_key")) {
+    db.exec("ALTER TABLE fine_payments ADD COLUMN idempotency_key TEXT");
+}
+if (!finePaymentColumns.has("response_json")) {
+    db.exec("ALTER TABLE fine_payments ADD COLUMN response_json TEXT");
+}
+
+db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_fine_payments_idempotency_key
+        ON fine_payments(idempotency_key)
+        WHERE idempotency_key IS NOT NULL;
 `);
 
 const inventoryTriggerNames = [
