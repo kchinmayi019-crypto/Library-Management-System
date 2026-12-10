@@ -1,4 +1,4 @@
-const STUDENTS_API_URL = "http://localhost:5000/api/students";
+const STUDENTS_API_URL = window.apiUrl("/students");
 const studentsList = document.querySelector("#students-list");
 const studentsMessage = document.querySelector("#students-message");
 const searchForm = document.querySelector("#search-form");

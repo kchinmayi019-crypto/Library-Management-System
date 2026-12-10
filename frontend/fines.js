@@ -1,4 +1,4 @@
-const FINES_API_URL = "http://localhost:5000/api/fines";
+const FINES_API_URL = window.apiUrl("/fines");
 const finesList = document.querySelector("#fines-list");
 const finesMessage = document.querySelector("#fines-message");
 const searchForm = document.querySelector("#search-form");
@@ -21,6 +21,25 @@ const currencyFormatter = new Intl.NumberFormat("en-IN", {
     currency: "INR"
 });
 let activeFineId = null;
+
+function getPaymentIdempotencyKey(fineId, amount) {
+    const storageKey = `finePaymentAttempt:${fineId}`;
+    const savedAttempt = sessionStorage.getItem(storageKey);
+    if (savedAttempt) {
+        const parsedAttempt = JSON.parse(savedAttempt);
+        if (parsedAttempt.amount === amount && typeof parsedAttempt.key === "string") {
+            return parsedAttempt.key;
+        }
+    }
+
+    if (!window.crypto || typeof window.crypto.randomUUID !== "function") {
+        throw new Error("Secure payment retry protection is unavailable in this browser.");
+    }
+
+    const key = window.crypto.randomUUID();
+    sessionStorage.setItem(storageKey, JSON.stringify({ amount, key }));
+    return key;
+}
 
 async function requestApi(url, options = {}) {
     const token = sessionStorage.getItem("adminToken");
@@ -255,14 +274,18 @@ paymentForm.addEventListener("submit", async (event) => {
 
     paymentSubmit.disabled = true;
     paymentMessage.textContent = "";
+    const amount = Number(paymentAmount.value).toFixed(2);
     try {
+        const idempotencyKey = getPaymentIdempotencyKey(activeFineId, amount);
         await requestApi(
             `${FINES_API_URL}/${encodeURIComponent(activeFineId)}/payments`,
             {
                 method: "POST",
-                body: JSON.stringify({ amount: paymentAmount.value })
+                headers: { "Idempotency-Key": idempotencyKey },
+                body: JSON.stringify({ amount })
             }
         );
+        sessionStorage.removeItem(`finePaymentAttempt:${activeFineId}`);
         paymentDialog.close();
         setFinesMessage("Payment recorded successfully.", "success");
         await loadFines();

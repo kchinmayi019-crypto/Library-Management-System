@@ -1,4 +1,4 @@
-const REPORTS_API_URL = "http://localhost:5000/api/analytics/reports";
+const REPORTS_API_URL = window.apiUrl("/analytics/reports");
 const reportFilterForm = document.querySelector("#report-filter-form");
 const startDateInput = document.querySelector("#report-start-date");
 const endDateInput = document.querySelector("#report-end-date");

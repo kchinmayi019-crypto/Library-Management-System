@@ -8,6 +8,8 @@
     <title>Books | Evergreen Library</title>
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="books.css">
+    <script src="runtime-config.js" defer></script>
+    <script src="api-config.js" defer></script>
     <script src="dashboard.js" defer></script>
     <script src="books.js" defer></script>
 </head>
@@ -190,10 +192,10 @@
                 </div>
                 <div class="book-field">
                     <label for="available-copies">Available copies</label>
-                    <input id="available-copies" name="available_copies" type="number" min="0" step="1" value="1" required>
+                    <input id="available-copies" name="available_copies" type="number" min="0" step="1" value="1" readonly>
                 </div>
             </div>
-            <p class="form-hint">Date added is recorded automatically. Available copies cannot exceed total copies.</p>
+            <p class="form-hint">Date added is recorded automatically. Availability is calculated from total copies and active loans.</p>
             <p class="book-form-message" id="book-form-message" role="alert"></p>
             <div class="dialog-actions">
                 <button class="cancel-button" id="cancel-book" type="button">Cancel</button>

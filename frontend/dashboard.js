@@ -1,5 +1,5 @@
 const ADMIN_SESSION_KEY = "admin";
-const ANALYTICS_API_URL = "http://localhost:5000/api/analytics/summary";
+const ANALYTICS_API_URL = window.apiUrl("/analytics/summary");
 const storedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY);
 const storedToken = sessionStorage.getItem("adminToken");
 const dashboardStatus = document.querySelector("#dashboard-status");

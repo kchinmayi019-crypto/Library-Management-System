@@ -348,6 +348,11 @@
     width: 100%;
 }
 
+.book-field input:read-only {
+    background: #f3f4ed;
+    color: #647368;
+}
+
 .form-hint {
     margin: 14px 0 0;
     color: #899389;

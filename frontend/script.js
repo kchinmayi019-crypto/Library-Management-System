@@ -1,4 +1,4 @@
-const AUTH_LOGIN_URL = "http://localhost:5000/api/auth/login";
+const AUTH_LOGIN_URL = window.apiUrl("/auth/login");
 const loginForm = document.querySelector("#login-form");
 const emailInput = document.querySelector("#email");
 const passwordInput = document.querySelector("#password");

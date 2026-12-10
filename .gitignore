@@ -6,6 +6,9 @@ node_modules/
 .env
 .env.*
 
+# Generated frontend configuration
+/frontend/runtime-config.js
+
 # SQLite database files
 *.db
 *.db-shm

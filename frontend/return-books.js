@@ -1,4 +1,4 @@
-const RETURN_API_URL = "http://localhost:5000/api/issues";
+const RETURN_API_URL = window.apiUrl("/issues");
 const returnsList = document.querySelector("#returns-list");
 const returnsMessage = document.querySelector("#returns-message");
 const searchForm = document.querySelector("#search-form");

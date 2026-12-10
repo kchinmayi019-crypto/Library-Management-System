@@ -1,4 +1,4 @@
-const BOOKS_API_URL = "http://localhost:5000/api/books";
+const BOOKS_API_URL = window.apiUrl("/books");
 const booksList = document.querySelector("#books-list");
 const booksMessage = document.querySelector("#books-message");
 const searchForm = document.querySelector("#search-form");
@@ -15,7 +15,6 @@ const availableCopiesInput = document.querySelector("#available-copies");
 
 let books = [];
 let editingBookId = null;
-let availableCopiesTouched = false;
 
 async function requestBooks(url, options) {
     const token = sessionStorage.getItem("adminToken");
@@ -156,7 +155,6 @@ async function loadBooks(search = searchInput.value.trim()) {
 function openBookDialog(book) {
     bookForm.reset();
     bookFormMessage.textContent = "";
-    availableCopiesTouched = false;
     editingBookId = book ? book.id : null;
 
     if (book) {
@@ -186,40 +184,25 @@ document.querySelector("#cancel-book").addEventListener("click", () => bookDialo
 bookDialog.addEventListener("close", () => {
     bookForm.reset();
     editingBookId = null;
-    availableCopiesTouched = false;
     bookFormMessage.textContent = "";
 });
 
 totalCopiesInput.addEventListener("input", () => {
-    if (!editingBookId && !availableCopiesTouched) {
+    if (!editingBookId) {
         availableCopiesInput.value = totalCopiesInput.value;
     }
-    availableCopiesInput.setCustomValidity("");
-});
-
-availableCopiesInput.addEventListener("input", () => {
-    availableCopiesTouched = true;
-    availableCopiesInput.setCustomValidity("");
 });
 
 bookForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     bookFormMessage.textContent = "";
-    availableCopiesInput.setCustomValidity("");
 
     if (!bookForm.reportValidity()) {
         return;
     }
 
     const totalCopies = Number(totalCopiesInput.value);
-    const availableCopies = Number(availableCopiesInput.value);
-    if (availableCopies > totalCopies) {
-        availableCopiesInput.setCustomValidity("Available copies cannot exceed total copies.");
-        availableCopiesInput.reportValidity();
-        return;
-    }
-    availableCopiesInput.setCustomValidity("");
-
+    const isEditing = editingBookId !== null;
     const formData = new FormData(bookForm);
     const payload = {
         isbn: formData.get("isbn").trim(),
@@ -227,10 +210,12 @@ bookForm.addEventListener("submit", async (event) => {
         author: formData.get("author").trim(),
         category: formData.get("category").trim(),
         publisher: formData.get("publisher").trim(),
-        total_copies: totalCopies,
-        available_copies: availableCopies
+        total_copies: totalCopies
     };
-    const isEditing = editingBookId !== null;
+    if (!isEditing) {
+        payload.available_copies = totalCopies;
+    }
+
     const url = isEditing ? `${BOOKS_API_URL}/${editingBookId}` : BOOKS_API_URL;
     const method = isEditing ? "PUT" : "POST";
     saveBookButton.disabled = true;
