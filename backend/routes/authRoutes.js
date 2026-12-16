@@ -1,6 +1,6 @@
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
-const { login } = require("../controllers/authController");
+const { login, studentLogin } = require("../controllers/authController");
 
 const router = express.Router();
 const loginLimiter = rateLimit({
@@ -14,5 +14,6 @@ const loginLimiter = rateLimit({
 });
 
 router.post("/login", loginLimiter, login);
+router.post("/student-login", loginLimiter, studentLogin);
 
 module.exports = router;

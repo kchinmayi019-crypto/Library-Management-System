@@ -1,4 +1,4 @@
-const db = require("../database/connection");
+const db = require("../database/connection").getDatabase();
 
 const ISSUE_SELECT = `
     SELECT

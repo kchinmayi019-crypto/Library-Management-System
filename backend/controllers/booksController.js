@@ -1,4 +1,4 @@
-const db = require("../database/connection");
+const db = require("../database/connection").getDatabase();
 
 const BOOK_COLUMNS =
     "id, isbn, title, author, category, publisher, total_copies, available_copies, date_added";

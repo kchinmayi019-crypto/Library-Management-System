@@ -56,11 +56,21 @@
 
         <section class="form-panel" aria-labelledby="login-title">
             <div class="form-wrap">
-                <p class="form-kicker">ADMIN PORTAL</p>
-                <h2 id="login-title">Your library, in good hands.</h2>
-                <p class="form-intro">Sign in with your administrator account to continue.</p>
+                <div class="login-options" role="group" aria-label="Choose sign-in type">
+                    <button class="login-option is-active" id="admin-login-option" type="button" aria-pressed="true" aria-controls="admin-login-panel">
+                        Admin Login
+                    </button>
+                    <button class="login-option" id="student-login-option" type="button" aria-pressed="false" aria-controls="student-login-panel">
+                        Student Login
+                    </button>
+                </div>
 
-                <form id="login-form" method="post">
+                <section id="admin-login-panel" aria-labelledby="admin-login-title">
+                    <p class="form-kicker">ADMIN PORTAL</p>
+                    <h2 id="admin-login-title">Your library, in good hands.</h2>
+                    <p class="form-intro">Sign in with your administrator account to continue.</p>
+
+                    <form id="login-form" method="post">
                     <div class="field">
                         <label for="email">Email address</label>
                         <input
@@ -103,17 +113,62 @@
 
                     <button class="login-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
                     <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-                </form>
+                    </form>
 
-                <p class="security-note">
-                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                        <rect x="4" y="8.5" width="12" height="9" rx="2" />
-                        <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" />
-                    </svg>
-                    Secure access for library administrators
-                </p>
+                    <p class="security-note">
+                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <rect x="4" y="8.5" width="12" height="9" rx="2" />
+                            <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" />
+                        </svg>
+                        Secure access for library administrators
+                    </p>
+                </section>
+
+                <section id="student-login-panel" aria-labelledby="student-login-title" hidden>
+                    <p class="form-kicker">STUDENT PORTAL</p>
+                    <h2 id="student-login-title">Welcome back.</h2>
+                    <p class="form-intro">Sign in with the USN and password provided by your administrator.</p>
+
+                    <form id="student-login-form" method="post">
+                        <div class="field">
+                            <label for="student-usn">University Seat Number (USN)</label>
+                            <input
+                                id="student-usn"
+                                name="usn"
+                                type="text"
+                                maxlength="32"
+                                placeholder="Enter your USN"
+                                autocomplete="username"
+                                required
+                            >
+                        </div>
+
+                        <div class="field">
+                            <label for="student-password">Password</label>
+                            <input
+                                id="student-password"
+                                name="password"
+                                type="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+                        </div>
+
+                        <button class="login-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                        <p class="form-message" id="student-form-message" role="status" aria-live="polite"></p>
+                    </form>
+
+                    <p class="security-note">
+                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <rect x="4" y="8.5" width="12" height="9" rx="2" />
+                            <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" />
+                        </svg>
+                        Your student account is managed by the library
+                    </p>
+                </section>
             </div>
-            <footer class="form-footer">Library Management System <span aria-hidden="true">·</span> Admin sign in</footer>
+            <footer class="form-footer">Library Management System <span aria-hidden="true">·</span> Secure sign in</footer>
         </section>
     </main>
 </body>

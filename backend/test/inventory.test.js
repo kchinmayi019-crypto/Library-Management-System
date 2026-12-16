@@ -10,10 +10,14 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "library-inventory-"));
 const databasePath = path.join(tempDir, "library.test.db");
 const jwtSecret = "inventory-tests-use-an-isolated-secret";
 process.env.LIBRARY_DB_PATH = databasePath;
+process.env.LIBRARY_BACKUP_DIR = path.join(tempDir, "backups");
 process.env.JWT_SECRET = jwtSecret;
 
-const db = require("../database/connection");
-require("../database/init");
+const { acquireDatabaseLock } = require("../database/maintenanceLock");
+const lock = acquireDatabaseLock(databasePath, "test-inventory");
+const { openDatabase } = require("../database/connection");
+const db = openDatabase(lock);
+const initializeDatabase = require("../database/init");
 
 const app = express();
 app.use(express.json());
@@ -27,6 +31,7 @@ let server;
 let baseUrl;
 
 before(async () => {
+    await initializeDatabase(lock);
     server = app.listen(0, "127.0.0.1");
     await new Promise((resolve, reject) => {
         server.once("listening", resolve);
@@ -42,6 +47,7 @@ after(async () => {
         });
     }
     db.close();
+    lock.release();
     fs.rmSync(tempDir, { recursive: true, force: true });
 });
 

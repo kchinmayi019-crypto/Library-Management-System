@@ -5,13 +5,17 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
-    "configure:frontend": "node scripts/generate-frontend-config.js"
+    "configure:frontend": "node scripts/generate-frontend-config.js",
+    "db:migrate": "node scripts/migrate-database.js",
+    "db:backup": "node scripts/backup-database.js",
+    "db:restore": "node scripts/restore-database.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

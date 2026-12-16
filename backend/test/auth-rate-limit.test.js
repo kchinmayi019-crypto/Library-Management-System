@@ -9,10 +9,14 @@ const jwt = require("jsonwebtoken");
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "library-auth-rate-limit-"));
 process.env.LIBRARY_DB_PATH = path.join(tempDir, "library.test.db");
+process.env.LIBRARY_BACKUP_DIR = path.join(tempDir, "backups");
 process.env.JWT_SECRET = "auth-rate-limit-tests-use-an-isolated-secret";
 
-const db = require("../database/connection");
-require("../database/init");
+const { acquireDatabaseLock } = require("../database/maintenanceLock");
+const lock = acquireDatabaseLock(process.env.LIBRARY_DB_PATH, "test-auth");
+const { openDatabase } = require("../database/connection");
+const db = openDatabase(lock);
+const initializeDatabase = require("../database/init");
 
 const admin = {
     name: "Rate Limit Test Admin",
@@ -22,6 +26,7 @@ const admin = {
 let adminId;
 
 before(async () => {
+    await initializeDatabase(lock);
     const passwordHash = await bcrypt.hash(admin.password, 12);
     adminId = db
         .prepare("INSERT INTO admins (name, email, password) VALUES (?, ?, ?)")
@@ -30,6 +35,7 @@ before(async () => {
 
 after(() => {
     db.close();
+    lock.release();
     fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -90,7 +96,9 @@ test("successful login still returns a JWT and invalid credentials return 401", 
         assert.equal(successfulLogin.status, 200);
         assert.equal(typeof successfulLogin.body.token, "string");
         assert.deepEqual(Object.keys(successfulLogin.body.admin).sort(), ["email", "id", "name"]);
-        assert.equal(jwt.verify(successfulLogin.body.token, process.env.JWT_SECRET).sub, String(adminId));
+        const claims = jwt.verify(successfulLogin.body.token, process.env.JWT_SECRET);
+        assert.equal(claims.sub, String(adminId));
+        assert.equal(claims.role, "admin");
 
         const invalidLogin = await sendRequest(baseUrl, "/api/auth/login", {
             method: "POST",
@@ -122,6 +130,11 @@ test("five failed attempts are allowed, the next is rate limited, and Books rema
                 header.toLowerCase().startsWith("ratelimit")
             )
         );
+        const limitedStudentLogin = await sendRequest(baseUrl, "/api/auth/student-login", {
+            method: "POST",
+            body: { usn: "UNKNOWN", password: "incorrect-password" }
+        });
+        assert.equal(limitedStudentLogin.status, 429);
 
         const token = jwt.sign({ sub: String(adminId) }, process.env.JWT_SECRET, {
             algorithm: "HS256",

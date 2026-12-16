@@ -1,0 +1,3 @@
+const CURRENT_SCHEMA_VERSION = 4;
+
+module.exports = { CURRENT_SCHEMA_VERSION };

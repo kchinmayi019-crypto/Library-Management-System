@@ -1,21 +1,21 @@
-const db = require("../database/connection");
+const db = require("../database/connection").getDatabase();
 const { FINE_RATE_PER_DAY } = require("../config/fineConfig");
 
-function synchronizeOverdueFines() {
-    const overdueIssues = db
-        .prepare(
-            `SELECT
-                issue.id,
-                CAST(
-                    julianday(COALESCE(issue.return_date, date('now'))) -
-                    julianday(issue.due_date)
-                    AS INTEGER
-                ) AS overdue_days
-             FROM book_issues AS issue
-             WHERE julianday(COALESCE(issue.return_date, date('now'))) >
-                   julianday(issue.due_date)`
-        )
-        .all();
+function synchronizeOverdueFines(studentId) {
+    const overdueQuery = `SELECT
+            issue.id,
+            CAST(
+                julianday(COALESCE(issue.return_date, date('now'))) -
+                julianday(issue.due_date)
+                AS INTEGER
+            ) AS overdue_days
+         FROM book_issues AS issue
+         WHERE julianday(COALESCE(issue.return_date, date('now'))) >
+               julianday(issue.due_date)`;
+    const overdueIssues =
+        studentId === undefined
+            ? db.prepare(overdueQuery).all()
+            : db.prepare(`${overdueQuery} AND issue.student_id = ?`).all(studentId);
     const upsertFine = db.prepare(
         `INSERT INTO fines (
             issue_id, overdue_days, daily_rate_paise, total_amount_paise,

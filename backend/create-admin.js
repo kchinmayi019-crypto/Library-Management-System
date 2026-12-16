@@ -1,15 +1,27 @@
 const readline = require("node:readline/promises");
+const path = require("node:path");
 const bcrypt = require("bcryptjs");
-const db = require("./database/connection");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+const { getDatabasePath } = require("./database/databasePath");
+const { acquireDatabaseLock } = require("./database/maintenanceLock");
 
 async function createAdmin() {
-    const prompts = readline.createInterface({
-        input: process.stdin,
-        output: process.stdout
-    });
+    const lock = acquireDatabaseLock(getDatabasePath(), "admin-setup");
+    let db;
+    let prompts;
     let password = "";
 
     try {
+        const { openDatabase } = require("./database/connection");
+        db = openDatabase(lock);
+        const initializeDatabase = require("./database/init");
+        await initializeDatabase(lock);
+
+        prompts = readline.createInterface({
+            input: process.stdin,
+            output: process.stdout
+        });
+
         const name = (await prompts.question("Admin name: ")).trim();
         const email = (await prompts.question("Admin email: ")).trim();
 
@@ -45,9 +57,17 @@ async function createAdmin() {
 
         console.log("Admin account created successfully.");
     } finally {
-        prompts.close();
+        if (prompts) {
+            prompts.close();
+        }
         password = "";
-        db.close();
+        try {
+            if (db && db.open) {
+                db.close();
+            }
+        } finally {
+            lock.release();
+        }
     }
 }
 

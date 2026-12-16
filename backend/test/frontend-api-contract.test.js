@@ -8,6 +8,7 @@ const frontendPath = path.resolve(__dirname, "..", "..", "frontend");
 const pageScripts = {
     "index.html": ["script.js"],
     "dashboard.html": ["dashboard.js"],
+    "student-dashboard.html": ["student-dashboard.js"],
     "books.html": ["dashboard.js", "books.js"],
     "students.html": ["dashboard.js", "students.js"],
     "issue-books.html": ["dashboard.js", "issue-books.js"],
@@ -16,8 +17,9 @@ const pageScripts = {
     "reports.html": ["dashboard.js", "reports.js"]
 };
 const apiContracts = {
-    "script.js": ["/auth/login"],
-    "dashboard.js": ["/analytics/summary"],
+    "script.js": ["/auth/login", "/auth/student-login"],
+    "dashboard.js": ["/analytics/summary", "/book-requests"],
+    "student-dashboard.js": ["/student/me", "/student/catalog", "/student/requests"],
     "books.js": ["/books"],
     "students.js": ["/students"],
     "issue-books.js": ["/books", "/students", "/issues"],
@@ -92,4 +94,45 @@ test("fine payment form persists and sends an idempotency key for retries", () =
     assert.match(source, /finePaymentAttempt:\$\{fineId\}/);
     assert.match(source, /window\.crypto\.randomUUID\(\)/);
     assert.match(source, /"Idempotency-Key": idempotencyKey/);
+});
+
+test("student pages stay separate from the admin dashboard and use the self-scoped API", () => {
+    const loginPage = fs.readFileSync(path.join(frontendPath, "index.html"), "utf8");
+    const loginScript = fs.readFileSync(path.join(frontendPath, "script.js"), "utf8");
+    const page = fs.readFileSync(path.join(frontendPath, "student-dashboard.html"), "utf8");
+    const script = fs.readFileSync(path.join(frontendPath, "student-dashboard.js"), "utf8");
+    const studentManager = fs.readFileSync(path.join(frontendPath, "students.js"), "utf8");
+
+    assert.match(loginPage, /id="admin-login-option"[^>]*>[\s\S]*?Admin Login/);
+    assert.match(loginPage, /id="student-login-option"[^>]*>[\s\S]*?Student Login/);
+    assert.match(loginScript, /window\.apiUrl\("\/auth\/login"\)/);
+    assert.match(loginScript, /window\.apiUrl\("\/auth\/student-login"\)/);
+    assert.match(loginScript, /sessionStorage\.setItem\("studentToken", result\.token\)/);
+    assert.doesNotMatch(page, /src="dashboard\.js"/);
+    assert.match(page, /src="student-dashboard\.js"/);
+    assert.match(script, /window\.apiUrl\("\/student\/me"\)/);
+    assert.doesNotMatch(script, /password_hash|student_id\s*=/i);
+    assert.doesNotMatch(script, /console\.(?:log|error|warn)\s*\(/);
+    assert.match(studentManager, /\/\$\{studentId\}\/account/);
+    assert.match(studentManager, /JSON\.stringify\(\{ password \}\)/);
+    assert.match(studentManager, /skipSuccessBody:\s*true/);
+    assert.doesNotMatch(studentManager, /console\.(?:log|error|warn)\s*\([^)]*password/i);
+});
+
+test("book catalogue and request UIs use their role-scoped APIs without client-supplied student IDs", () => {
+    const adminPage = fs.readFileSync(path.join(frontendPath, "dashboard.html"), "utf8");
+    const adminScript = fs.readFileSync(path.join(frontendPath, "dashboard.js"), "utf8");
+    const studentPage = fs.readFileSync(path.join(frontendPath, "student-dashboard.html"), "utf8");
+    const studentScript = fs.readFileSync(path.join(frontendPath, "student-dashboard.js"), "utf8");
+
+    assert.match(adminPage, /id="book-requests-list"/);
+    assert.match(adminScript, /window\.apiUrl\("\/book-requests"\)/);
+    assert.match(adminScript, /method:\s*"PUT"/);
+    assert.match(adminScript, /JSON\.stringify\(\{ status: decision \}\)/);
+    assert.match(adminScript, /Issue the book separately from Issue Books/);
+    assert.match(studentPage, /id="catalog-search-form"/);
+    assert.match(studentPage, /id="student-requests-list"/);
+    assert.match(studentScript, /JSON\.stringify\(\{ book_id: bookId \}\)/);
+    assert.doesNotMatch(studentScript, /student_id\s*:/);
+    assert.doesNotMatch(studentScript, /adminToken|\/book-requests/);
 });

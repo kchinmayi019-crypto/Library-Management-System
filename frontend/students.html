@@ -195,5 +195,36 @@
             </div>
         </form>
     </dialog>
+
+    <dialog class="student-dialog student-account-dialog" id="student-account-dialog" aria-labelledby="student-account-title">
+        <div class="student-dialog-heading">
+            <div>
+                <p class="eyebrow">STUDENT ACCESS</p>
+                <h2 id="student-account-title">Set login password</h2>
+            </div>
+            <button class="dialog-close" id="close-account-dialog" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <p class="student-account-copy" id="student-account-copy"></p>
+        <form id="student-account-form" autocomplete="off">
+            <div class="student-field">
+                <label for="student-account-password">Temporary password</label>
+                <input
+                    id="student-account-password"
+                    name="password"
+                    type="password"
+                    minlength="12"
+                    maxlength="72"
+                    autocomplete="new-password"
+                    required
+                >
+            </div>
+            <p class="student-form-hint">Use at least 12 characters. The password is not displayed after it is saved; share it with the student using a secure channel.</p>
+            <p class="student-form-message" id="student-account-message" role="alert"></p>
+            <div class="student-dialog-actions">
+                <button class="secondary-action" id="cancel-account" type="button">Cancel</button>
+                <button class="primary-action save-student-button" id="save-student-account" type="submit">Set password</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 </html>

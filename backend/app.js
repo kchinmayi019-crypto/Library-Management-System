@@ -38,6 +38,8 @@ function createApp(config) {
     );
     app.use(express.json());
     app.use("/api/auth", require("./routes/authRoutes"));
+    app.use("/api/student", require("./routes/studentPortalRoutes"));
+    app.use("/api/book-requests", require("./routes/bookRequestsRoutes"));
     app.use("/api/books", require("./routes/booksRoutes"));
     app.use("/api/students", require("./routes/studentsRoutes"));
     app.use("/api/issues", require("./routes/issuesRoutes"));

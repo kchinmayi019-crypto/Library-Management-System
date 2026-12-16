@@ -13,6 +13,9 @@ node_modules/
 *.db
 *.db-shm
 *.db-wal
+*.db.restore-*
+*.db.previous-*
+*.maintenance.lock
 
 # Logs
 *.log

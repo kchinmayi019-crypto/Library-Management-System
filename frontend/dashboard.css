@@ -563,6 +563,130 @@ a.nav-link:hover,
     padding: 0 4px;
 }
 
+.admin-requests-panel {
+    margin-top: 24px;
+    padding-bottom: 0;
+}
+
+.admin-requests-scroll {
+    overflow-x: auto;
+}
+
+.admin-requests-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-requests-table th {
+    padding: 12px 11px;
+    background: #f8f8f2;
+    color: #7e897f;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-requests-table td {
+    padding: 12px 11px;
+    border-top: 1px solid #eeefe9;
+    color: #536159;
+    font-size: 10px;
+    vertical-align: middle;
+}
+
+.admin-requests-table tbody tr:hover {
+    background: #fcfcf8;
+}
+
+.admin-request-status {
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.admin-request-status::before {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #a38b58;
+    content: "";
+    vertical-align: 1px;
+}
+
+.admin-request-status.is-approved::before {
+    background: #718b63;
+}
+
+.admin-request-status.is-rejected::before {
+    background: #b96c4c;
+}
+
+.admin-request-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.admin-request-action {
+    min-height: 29px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--paper);
+    color: #52685a;
+    cursor: pointer;
+    font: inherit;
+    font-size: 9px;
+    font-weight: 650;
+}
+
+.admin-request-action.is-rejected {
+    color: #9c5e4d;
+}
+
+.admin-request-action:hover:not(:disabled) {
+    background: #f2f4eb;
+}
+
+.admin-request-action:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.admin-request-empty {
+    height: 72px;
+    color: #8a9489 !important;
+    text-align: center;
+}
+
+.admin-requests-status {
+    min-height: 0;
+    margin: -4px 0 11px;
+    color: #66776c;
+    font-size: 11px;
+}
+
+.admin-requests-status:empty {
+    display: none;
+}
+
+.admin-requests-status.is-error {
+    color: #9c5e4d;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
 @media (max-width: 1100px) {
     .dashboard-shell {
         grid-template-columns: 224px minmax(0, 1fr);

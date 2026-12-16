@@ -1,4 +1,5 @@
-const db = require("../database/connection");
+const db = require("../database/connection").getDatabase();
+const bcrypt = require("bcryptjs");
 
 const STUDENT_COLUMNS = "id, usn, name, email, phone, department, created_at";
 
@@ -204,4 +205,59 @@ function deleteStudent(req, res, next) {
     }
 }
 
-module.exports = { listStudents, createStudent, updateStudent, deleteStudent };
+async function provisionStudentAccount(req, res, next) {
+    const id = parseStudentId(req.params.id);
+    if (id === null) {
+        return res.status(400).json({ message: "Student ID must be a positive whole number." });
+    }
+
+    const body = req.body;
+    if (
+        !body ||
+        typeof body !== "object" ||
+        Array.isArray(body) ||
+        typeof body.password !== "string" ||
+        body.password.length < 12 ||
+        Buffer.byteLength(body.password, "utf8") > 72
+    ) {
+        return res.status(400).json({
+            message: "A student login password must be at least 12 characters and no more than 72 UTF-8 bytes."
+        });
+    }
+
+    try {
+        const student = db
+            .prepare("SELECT id, usn FROM students WHERE id = ?")
+            .get(id);
+        if (!student) {
+            return res.status(404).json({ message: "Student not found." });
+        }
+
+        const passwordHash = await bcrypt.hash(body.password, 12);
+        const result = db
+            .prepare("UPDATE students SET password_hash = ? WHERE id = ?")
+            .run(passwordHash, id);
+        if (result.changes !== 1) {
+            return res.status(404).json({ message: "Student not found." });
+        }
+
+        return res.status(200).json({
+            message: "Student login account provisioned successfully.",
+            student: {
+                id: student.id,
+                usn: student.usn,
+                has_portal_account: true
+            }
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+module.exports = {
+    listStudents,
+    createStudent,
+    updateStudent,
+    deleteStudent,
+    provisionStudentAccount
+};

@@ -1,5 +1,6 @@
 const ADMIN_SESSION_KEY = "admin";
 const ANALYTICS_API_URL = window.apiUrl("/analytics/summary");
+const BOOK_REQUESTS_API_URL = window.apiUrl("/book-requests");
 const storedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY);
 const storedToken = sessionStorage.getItem("adminToken");
 const dashboardStatus = document.querySelector("#dashboard-status");
@@ -79,6 +80,168 @@ if (
             throw new Error(result?.message || "Library statistics couldn't be loaded.");
         }
         return result;
+    }
+
+    async function requestBookRequests(url, options = {}) {
+        let response;
+        try {
+            response = await fetch(url, {
+                ...options,
+                headers: {
+                    ...options.headers,
+                    Authorization: `Bearer ${storedToken}`
+                }
+            });
+        } catch {
+            throw new Error("Couldn't connect to the book requests service. Please try again.");
+        }
+
+        let result = null;
+        try {
+            result = await response.json();
+        } catch {
+            result = null;
+        }
+        if (response.status === 401) {
+            sessionStorage.clear();
+            window.location.replace("index.html");
+            throw new Error("Your session has expired. Please sign in again.");
+        }
+        if (!response.ok) {
+            throw new Error(result?.message || "Book requests couldn't be loaded.");
+        }
+        return result;
+    }
+
+    function renderBookRequests(requests) {
+        const target = document.querySelector("#book-requests-list");
+        const pendingCount = requests.filter((request) => request.status === "Pending").length;
+        document.querySelector("#book-requests-count").textContent =
+            `${pendingCount} pending · ${requests.length} total`;
+
+        if (requests.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.className = "admin-request-empty";
+            cell.colSpan = 7;
+            cell.textContent = "There are no book requests yet.";
+            row.append(cell);
+            target.replaceChildren(row);
+            return;
+        }
+
+        const rows = requests.map((request) => {
+            const row = document.createElement("tr");
+            const values = [
+                request.student_name,
+                request.student_usn,
+                request.book_title,
+                request.request_date,
+                String(request.available_copies),
+                request.status
+            ];
+            for (const [index, value] of values.entries()) {
+                const cell = document.createElement("td");
+                cell.textContent = typeof value === "string" ? value : "—";
+                if (index === 5) {
+                    cell.className = `admin-request-status is-${String(value).toLowerCase()}`;
+                }
+                row.append(cell);
+            }
+
+            const actionsCell = document.createElement("td");
+            if (request.status === "Pending") {
+                const actions = document.createElement("div");
+                actions.className = "admin-request-actions";
+                for (const status of ["Approved", "Rejected"]) {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = `admin-request-action is-${status.toLowerCase()}`;
+                    button.textContent = status;
+                    button.dataset.requestId = String(request.id);
+                    button.dataset.status = status;
+                    button.setAttribute(
+                        "aria-label",
+                        `${status} request for ${request.student_name}: ${request.book_title}`
+                    );
+                    actions.append(button);
+                }
+                actionsCell.append(actions);
+            } else {
+                actionsCell.textContent = request.processed_at || "Processed";
+            }
+            row.append(actionsCell);
+            return row;
+        });
+        target.replaceChildren(...rows);
+    }
+
+    async function loadBookRequests() {
+        const status = document.querySelector("#book-requests-status");
+        const target = document.querySelector("#book-requests-list");
+        if (!status || !target) {
+            return;
+        }
+        status.classList.remove("is-error");
+        status.textContent = "Loading book requests...";
+        try {
+            const result = await requestBookRequests(BOOK_REQUESTS_API_URL);
+            if (!result || !Array.isArray(result.requests)) {
+                throw new Error("The book requests service returned an unexpected response.");
+            }
+            renderBookRequests(result.requests);
+            status.textContent = "";
+        } catch (error) {
+            status.classList.add("is-error");
+            status.textContent = error.message || "Book requests couldn't be loaded.";
+            document.querySelector("#book-requests-count").textContent = "Unavailable";
+        }
+    }
+
+    async function processBookRequest(requestId, decision, button) {
+        const status = document.querySelector("#book-requests-status");
+        const actions = button.parentElement.querySelectorAll("button");
+        actions.forEach((action) => {
+            action.disabled = true;
+        });
+        status.classList.remove("is-error");
+        status.textContent = `${decision} request...`;
+        try {
+            await requestBookRequests(`${BOOK_REQUESTS_API_URL}/${requestId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: decision })
+            });
+            status.textContent =
+                decision === "Approved"
+                    ? "Request approved. Issue the book separately from Issue Books."
+                    : "Request rejected.";
+            await loadBookRequests();
+        } catch (error) {
+            status.classList.add("is-error");
+            status.textContent = error.message || "The request couldn't be processed.";
+            await loadBookRequests();
+        }
+    }
+
+    const bookRequestsList = document.querySelector("#book-requests-list");
+    if (bookRequestsList) {
+        bookRequestsList.addEventListener("click", (event) => {
+            const button = event.target.closest("button[data-request-id][data-status]");
+            if (
+                !button ||
+                button.disabled ||
+                !/^[1-9]\d*$/.test(button.dataset.requestId) ||
+                !["Approved", "Rejected"].includes(button.dataset.status)
+            ) {
+                return;
+            }
+            processBookRequest(
+                Number(button.dataset.requestId),
+                button.dataset.status,
+                button
+            );
+        });
     }
 
     function renderSummary(summary) {
@@ -206,5 +369,8 @@ if (
 
     if (dashboardStatus && activityList && activityCount) {
         loadDashboardData();
+    }
+    if (bookRequestsList) {
+        loadBookRequests();
     }
 }

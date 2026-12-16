@@ -240,6 +240,35 @@
                     </article>
                 </section>
 
+                <section class="activity-panel admin-requests-panel" aria-labelledby="book-requests-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">MEMBER ACTIVITY</p>
+                            <h2 id="book-requests-title">Book Requests</h2>
+                        </div>
+                        <span class="activity-count" id="book-requests-count">Loading...</span>
+                    </div>
+                    <p class="admin-requests-status" id="book-requests-status" role="status" aria-live="polite"></p>
+                    <div class="admin-requests-scroll">
+                        <table class="admin-requests-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Student</th>
+                                    <th scope="col">USN</th>
+                                    <th scope="col">Book</th>
+                                    <th scope="col">Requested</th>
+                                    <th scope="col">Available</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="book-requests-list">
+                                <tr><td class="admin-request-empty" colspan="7">Loading book requests...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <section class="activity-panel" aria-labelledby="activity-title">
                     <div class="section-heading">
                         <div>

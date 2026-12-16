@@ -9,10 +9,14 @@ function createTestContext() {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "library-test-"));
     const jwtSecret = crypto.randomBytes(32).toString("hex");
     process.env.LIBRARY_DB_PATH = path.join(tempDir, "library.test.db");
+    process.env.LIBRARY_BACKUP_DIR = path.join(tempDir, "backups");
     process.env.JWT_SECRET = jwtSecret;
 
-    const db = require("../database/connection");
-    require("../database/init");
+    const { acquireDatabaseLock } = require("../database/maintenanceLock");
+    const lock = acquireDatabaseLock(process.env.LIBRARY_DB_PATH, "test-context");
+    const { openDatabase } = require("../database/connection");
+    const db = openDatabase(lock);
+    const initializeDatabase = require("../database/init");
 
     const { loadServerConfig } = require("../config/serverConfig");
     const createApp = require("../app");
@@ -27,6 +31,7 @@ function createTestContext() {
     let server;
     let baseUrl;
     before(async () => {
+        await initializeDatabase(lock);
         server = app.listen(0, "127.0.0.1");
         await new Promise((resolve, reject) => {
             server.once("listening", resolve);
@@ -42,6 +47,7 @@ function createTestContext() {
             });
         }
         db.close();
+        lock.release();
         fs.rmSync(tempDir, { recursive: true, force: true });
     });
 
@@ -91,6 +97,7 @@ function createTestContext() {
             db.exec(`
                 DELETE FROM fine_payments;
                 DELETE FROM fines;
+                DELETE FROM book_requests;
                 DELETE FROM book_issues;
                 DELETE FROM books;
                 DELETE FROM students;

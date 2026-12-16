@@ -2,24 +2,33 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { after, test } = require("node:test");
+const { after, before, test } = require("node:test");
 const vm = require("node:vm");
 const express = require("express");
 const jwt = require("jsonwebtoken");
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "library-deployment-config-"));
 process.env.LIBRARY_DB_PATH = path.join(tempDir, "library.test.db");
+process.env.LIBRARY_BACKUP_DIR = path.join(tempDir, "backups");
 process.env.JWT_SECRET = "deployment-config-tests-use-an-isolated-secret";
 
-const db = require("../database/connection");
-require("../database/init");
+const { acquireDatabaseLock } = require("../database/maintenanceLock");
+const lock = acquireDatabaseLock(process.env.LIBRARY_DB_PATH, "test-deployment");
+const { openDatabase } = require("../database/connection");
+const db = openDatabase(lock);
+const initializeDatabase = require("../database/init");
 
 const createApp = require("../app");
 const { buildFrontendRuntimeConfig, writeFrontendRuntimeConfig } = require("../config/frontendConfig");
 const { loadServerConfig } = require("../config/serverConfig");
 
+before(async () => {
+    await initializeDatabase(lock);
+});
+
 after(() => {
     db.close();
+    lock.release();
     fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -149,6 +158,7 @@ test("CORS allows configured origins and authenticated Bearer requests only", as
             "http://127.0.0.1:5501"
         );
         assert.match(preflight.headers.get("access-control-allow-methods"), /GET/);
+        assert.match(preflight.headers.get("access-control-allow-methods"), /PUT/);
         assert.match(preflight.headers.get("access-control-allow-headers"), /authorization/i);
         assert.match(preflight.headers.get("access-control-allow-headers"), /idempotency-key/i);
         assert.equal(preflight.headers.get("access-control-allow-credentials"), null);

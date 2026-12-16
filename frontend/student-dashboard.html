@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173f35">
+    <meta name="description" content="Your Evergreen Library account, loans, and fines.">
+    <title>My Library | Evergreen Library</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="student-dashboard.css">
+    <script src="runtime-config.js" defer></script>
+    <script src="api-config.js" defer></script>
+    <script src="student-dashboard.js" defer></script>
+</head>
+<body>
+    <div class="dashboard-shell">
+        <aside class="sidebar" aria-label="Student navigation">
+            <a class="brand" href="student-dashboard.html" aria-label="Evergreen Library student portal">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <path d="M5 7.5c4.1-.9 7.5-.1 11 2.2v17c-3.5-2.3-6.9-3.1-11-2.2v-17Z" />
+                        <path d="M27 7.5c-4.1-.9-7.5-.1-11 2.2v17c3.5-2.3 6.9-3.1 11-2.2v-17Z" />
+                    </svg>
+                </span>
+                <span class="brand-name">Evergreen <span>Library</span></span>
+            </a>
+
+            <p class="nav-heading">MY LIBRARY</p>
+            <nav class="primary-nav" aria-label="Student account sections">
+                <a class="nav-link is-active" href="#overview" aria-current="page">
+                    <span class="nav-icon student-nav-icon" aria-hidden="true">⌂</span>
+                    <span>Overview</span>
+                </a>
+                <a class="nav-link" href="#loans">
+                    <span class="nav-icon student-nav-icon" aria-hidden="true">▤</span>
+                    <span>My books</span>
+                </a>
+                <a class="nav-link" href="#catalog">
+                    <span class="nav-icon student-nav-icon" aria-hidden="true">⌕</span>
+                    <span>Books catalogue</span>
+                </a>
+                <a class="nav-link" href="#requests">
+                    <span class="nav-icon student-nav-icon" aria-hidden="true">↗</span>
+                    <span>My requests</span>
+                </a>
+                <a class="nav-link" href="#fines">
+                    <span class="nav-icon student-nav-icon" aria-hidden="true">₹</span>
+                    <span>Fines &amp; payments</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-note">
+                    <span class="note-icon" aria-hidden="true">i</span>
+                    <span>This portal shows only your library account.</span>
+                </div>
+                <a class="nav-link logout-link" id="student-logout-link" href="index.html">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M14 8l4 4-4 4M18 12H9" />
+                    </svg>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="topbar">
+                <div class="breadcrumb">Evergreen Library <span>/</span> Student portal</div>
+                <div class="admin-profile">
+                    <span class="avatar" id="student-avatar" aria-hidden="true">S</span>
+                    <span class="profile-copy">
+                        <strong id="student-name">Student</strong>
+                        <span id="student-usn-label">Library member</span>
+                    </span>
+                </div>
+            </header>
+
+            <div class="page-content student-page-content" id="overview">
+                <section class="page-heading" aria-labelledby="student-dashboard-title">
+                    <div>
+                        <p class="eyebrow">YOUR LIBRARY ACCOUNT</p>
+                        <h1 id="student-dashboard-title">My library</h1>
+                        <p class="page-intro">Your profile, borrowed books, due dates, and fine history.</p>
+                    </div>
+                </section>
+
+                <p class="student-dashboard-status" id="student-dashboard-status" role="status" aria-live="polite">
+                    Loading your library account...
+                </p>
+
+                <section class="student-profile-card" aria-labelledby="student-profile-title">
+                    <div class="student-profile-heading">
+                        <div>
+                            <p class="eyebrow">MEMBER PROFILE</p>
+                            <h2 id="student-profile-title">Your details</h2>
+                        </div>
+                        <span class="member-badge">Student member</span>
+                    </div>
+                    <dl class="student-profile-grid">
+                        <div><dt>Full name</dt><dd id="profile-name">—</dd></div>
+                        <div><dt>USN</dt><dd id="profile-usn">—</dd></div>
+                        <div><dt>Email</dt><dd id="profile-email">—</dd></div>
+                        <div><dt>Phone</dt><dd id="profile-phone">—</dd></div>
+                        <div><dt>Department</dt><dd id="profile-department">—</dd></div>
+                        <div><dt>Member since</dt><dd id="profile-created">—</dd></div>
+                    </dl>
+                </section>
+
+                <section class="summary-grid student-summary-grid" aria-label="Your library summary">
+                    <article class="summary-card">
+                        <p class="card-label">Currently borrowed</p>
+                        <p class="card-value" id="active-loan-count">—</p>
+                        <p class="card-footnote">Books checked out to you</p>
+                    </article>
+                    <article class="summary-card">
+                        <p class="card-label">Overdue books</p>
+                        <p class="card-value" id="overdue-loan-count">—</p>
+                        <p class="card-footnote">Please return these as soon as possible</p>
+                    </article>
+                    <article class="summary-card">
+                        <p class="card-label">Outstanding fines</p>
+                        <p class="card-value" id="fine-balance-total">—</p>
+                        <p class="card-footnote">Your current unpaid balance</p>
+                    </article>
+                    <article class="summary-card">
+                        <p class="card-label">Payments recorded</p>
+                        <p class="card-value" id="payment-count">—</p>
+                        <p class="card-footnote">Payments in your fine history</p>
+                    </article>
+                </section>
+
+                <section class="activity-panel student-data-panel" id="catalog" aria-labelledby="catalog-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">DISCOVER</p>
+                            <h2 id="catalog-title">Books catalogue</h2>
+                        </div>
+                        <span class="activity-count" id="catalog-count">Loading...</span>
+                    </div>
+                    <form class="catalog-search" id="catalog-search-form">
+                        <label class="visually-hidden" for="catalog-search-input">Search available books by title, author, or category</label>
+                        <input
+                            id="catalog-search-input"
+                            name="search"
+                            type="search"
+                            maxlength="100"
+                            placeholder="Search title, author, or category"
+                            autocomplete="off"
+                        >
+                        <button class="catalog-action" type="submit">Search</button>
+                        <button class="catalog-clear" id="catalog-clear" type="button">Clear</button>
+                    </form>
+                    <p class="catalog-message" id="catalog-message" role="status" aria-live="polite"></p>
+                    <div class="catalog-grid" id="catalog-list" aria-live="polite">
+                        <p class="activity-empty">Loading available books...</p>
+                    </div>
+                </section>
+
+                <section class="activity-panel student-data-panel" id="requests" aria-labelledby="requests-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">YOUR ACTIVITY</p>
+                            <h2 id="requests-title">My book requests</h2>
+                        </div>
+                        <span class="activity-count" id="requests-count">Loading...</span>
+                    </div>
+                    <div class="student-table-scroll">
+                        <table class="student-data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Book</th>
+                                    <th scope="col">Author</th>
+                                    <th scope="col">Category</th>
+                                    <th scope="col">Requested</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-requests-list">
+                                <tr><td class="student-empty-cell" colspan="5">Loading your requests...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="activity-panel student-data-panel" id="loans" aria-labelledby="loans-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">CIRCULATION</p>
+                            <h2 id="loans-title">Currently borrowed</h2>
+                        </div>
+                        <span class="activity-count" id="active-loan-label">Loading...</span>
+                    </div>
+                    <div class="student-table-scroll">
+                        <table class="student-data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Book</th>
+                                    <th scope="col">Author</th>
+                                    <th scope="col">Issued</th>
+                                    <th scope="col">Due date</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="active-loans-list">
+                                <tr><td class="student-empty-cell" colspan="5">Loading your books...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="activity-panel student-data-panel" aria-labelledby="history-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">YOUR RECORD</p>
+                            <h2 id="history-title">Borrowing history</h2>
+                        </div>
+                        <span class="activity-count" id="history-count">Loading...</span>
+                    </div>
+                    <div class="student-table-scroll">
+                        <table class="student-data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Book</th>
+                                    <th scope="col">Issued</th>
+                                    <th scope="col">Due date</th>
+                                    <th scope="col">Returned</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="loan-history-list">
+                                <tr><td class="student-empty-cell" colspan="5">Loading your history...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="activity-panel student-data-panel" id="fines" aria-labelledby="fines-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">PAYMENT HISTORY</p>
+                            <h2 id="fines-title">Fines &amp; payments</h2>
+                        </div>
+                        <span class="activity-count" id="fine-count">Loading...</span>
+                    </div>
+                    <div class="student-fines-list" id="student-fines-list">
+                        <p class="activity-empty">Loading your fines...</p>
+                    </div>
+                </section>
+
+                <footer class="page-footer">Evergreen Library <span aria-hidden="true">·</span> Your student portal</footer>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

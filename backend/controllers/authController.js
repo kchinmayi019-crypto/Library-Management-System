@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const db = require("../database/connection");
+const db = require("../database/connection").getDatabase();
 
 async function login(req, res, next) {
     const body = req.body;
@@ -30,7 +30,7 @@ async function login(req, res, next) {
         }
 
         const token = jwt.sign(
-            { sub: String(admin.id) },
+            { sub: String(admin.id), role: "admin" },
             process.env.JWT_SECRET,
             { algorithm: "HS256", expiresIn: "1h" }
         );
@@ -49,4 +49,57 @@ async function login(req, res, next) {
     }
 }
 
-module.exports = { login };
+async function studentLogin(req, res, next) {
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return res.status(400).json({ message: "USN and password are required." });
+    }
+
+    const { usn, password } = body;
+    if (
+        typeof usn !== "string" ||
+        !usn.trim() ||
+        usn.trim().length > 32 ||
+        typeof password !== "string" ||
+        password.length === 0 ||
+        Buffer.byteLength(password, "utf8") > 72
+    ) {
+        return res.status(400).json({ message: "A valid USN and password are required." });
+    }
+
+    try {
+        const student = db
+            .prepare(
+                "SELECT id, usn, name, password_hash FROM students WHERE usn = ? COLLATE NOCASE"
+            )
+            .get(usn.trim());
+
+        if (
+            !student ||
+            !student.password_hash ||
+            !(await bcrypt.compare(password, student.password_hash))
+        ) {
+            return res.status(401).json({ message: "Invalid USN or password." });
+        }
+
+        const token = jwt.sign(
+            { sub: String(student.id), role: "student" },
+            process.env.JWT_SECRET,
+            { algorithm: "HS256", expiresIn: "1h" }
+        );
+
+        return res.status(200).json({
+            message: "Login successful.",
+            token,
+            student: {
+                id: student.id,
+                usn: student.usn,
+                name: student.name
+            }
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+module.exports = { login, studentLogin };

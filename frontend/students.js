@@ -14,7 +14,7 @@ const saveStudentButton = document.querySelector("#save-student");
 let students = [];
 let editingStudentId = null;
 
-async function requestStudents(url, options) {
+async function requestStudents(url, options, responsePolicy = {}) {
     const token = sessionStorage.getItem("adminToken");
     if (!token) {
         sessionStorage.clear();
@@ -35,13 +35,6 @@ async function requestStudents(url, options) {
         throw new Error("Couldn't connect to the students service. Please try again.");
     }
 
-    let result = null;
-    try {
-        result = await response.json();
-    } catch {
-        result = null;
-    }
-
     if (response.status === 401) {
         sessionStorage.clear();
         window.location.replace("index.html");
@@ -49,9 +42,34 @@ async function requestStudents(url, options) {
     }
 
     if (!response.ok) {
-        throw new Error(result?.message || "The request couldn't be completed. Please try again.");
+        if (responsePolicy.showApiError !== false) {
+            let result = null;
+            try {
+                result = await response.json();
+            } catch {
+                result = null;
+            }
+            throw new Error(result?.message || "The request couldn't be completed. Please try again.");
+        }
+
+        throw new Error(
+            response.status === 400
+                ? "The password must contain at least 12 characters and no more than 72 UTF-8 bytes."
+                : response.status === 404
+                  ? "That student record could not be found."
+                  : "The login password couldn't be updated. Please try again."
+        );
     }
-    return result;
+
+    if (responsePolicy.skipSuccessBody) {
+        return null;
+    }
+
+    try {
+        return await response.json();
+    } catch {
+        return null;
+    }
 }
 
 function setStudentsMessage(message, type) {
@@ -107,6 +125,7 @@ function renderStudents() {
         actions.className = "student-row-actions";
         actions.append(
             createActionButton("Edit", "edit", student),
+            createActionButton("Set login password", "account", student),
             createActionButton("Delete", "delete", student)
         );
         actionsCell.append(actions);
@@ -115,6 +134,18 @@ function renderStudents() {
     });
 
     studentsList.replaceChildren(...rows);
+}
+
+function openStudentAccountDialog(student) {
+    const accountDialog = document.querySelector("#student-account-dialog");
+    const accountForm = document.querySelector("#student-account-form");
+    accountForm.reset();
+    document.querySelector("#student-account-message").textContent = "";
+    document.querySelector("#student-account-copy").textContent =
+        `Set or reset the login password for ${student.name} (${student.usn}).`;
+    accountDialog.dataset.studentId = String(student.id);
+    accountDialog.showModal();
+    document.querySelector("#student-account-password").focus();
 }
 
 async function loadStudents(search = searchInput.value.trim()) {
@@ -165,10 +196,70 @@ addStudentButton.addEventListener("click", () => openStudentDialog(null));
 document.querySelector("#close-dialog").addEventListener("click", () => studentDialog.close());
 document.querySelector("#cancel-student").addEventListener("click", () => studentDialog.close());
 
+const studentAccountDialog = document.querySelector("#student-account-dialog");
+const studentAccountForm = document.querySelector("#student-account-form");
+const studentAccountPassword = document.querySelector("#student-account-password");
+const studentAccountMessage = document.querySelector("#student-account-message");
+const saveStudentAccountButton = document.querySelector("#save-student-account");
+
+document.querySelector("#close-account-dialog").addEventListener("click", () => {
+    studentAccountDialog.close();
+});
+document.querySelector("#cancel-account").addEventListener("click", () => {
+    studentAccountDialog.close();
+});
+
+studentAccountDialog.addEventListener("close", () => {
+    studentAccountForm.reset();
+    studentAccountDialog.dataset.studentId = "";
+    studentAccountMessage.textContent = "";
+});
+
 studentDialog.addEventListener("close", () => {
     studentForm.reset();
     editingStudentId = null;
     studentFormMessage.textContent = "";
+});
+
+studentAccountForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    studentAccountMessage.textContent = "";
+
+    if (!studentAccountForm.reportValidity()) {
+        return;
+    }
+
+    const studentId = studentAccountDialog.dataset.studentId;
+    const password = studentAccountPassword.value;
+    if (!/^[1-9]\d*$/.test(studentId)) {
+        studentAccountMessage.textContent = "Select a student before setting a password.";
+        return;
+    }
+
+    saveStudentAccountButton.disabled = true;
+    saveStudentAccountButton.textContent = "Saving password...";
+    try {
+        await requestStudents(
+            `${STUDENTS_API_URL}/${studentId}/account`,
+            {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password })
+            },
+            { skipSuccessBody: true, showApiError: false }
+        );
+        studentAccountDialog.close();
+        setStudentsMessage(
+            "Student login password updated. Share the temporary password using a secure channel.",
+            "success"
+        );
+    } catch (error) {
+        studentAccountMessage.textContent =
+            error.message || "Couldn't update the login password. Please try again.";
+    } finally {
+        saveStudentAccountButton.disabled = false;
+        saveStudentAccountButton.textContent = "Set password";
+    }
 });
 
 studentForm.addEventListener("submit", async (event) => {
@@ -238,6 +329,11 @@ studentsList.addEventListener("click", async (event) => {
 
     if (button.dataset.action === "edit") {
         openStudentDialog(student);
+        return;
+    }
+
+    if (button.dataset.action === "account") {
+        openStudentAccountDialog(student);
         return;
     }
 

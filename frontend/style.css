@@ -217,6 +217,49 @@ input {
     margin: auto 0;
 }
 
+.login-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 30px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #efefe7;
+}
+
+.login-option {
+    min-height: 42px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #637168;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.login-option.is-active {
+    background: var(--paper);
+    color: var(--forest);
+    box-shadow: 0 2px 6px rgba(37, 55, 45, 0.1);
+}
+
+.login-option:focus-visible {
+    outline: 3px solid #a6b87f;
+    outline-offset: 2px;
+}
+
+.login-option:hover:not(.is-active) {
+    color: var(--forest-deep);
+}
+
+.form-wrap section[hidden] {
+    display: none;
+}
+
 .form-kicker {
     margin-bottom: 14px;
     color: #788651;
