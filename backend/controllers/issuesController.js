@@ -1,4 +1,5 @@
-const db = require("../database/connection").getDatabase();
+
+const { query, withTransaction } = require("../database/postgres");
 
 const ISSUE_SELECT = `
     SELECT
@@ -30,132 +31,239 @@ function parsePositiveId(value) {
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-function listIssues(req, res, next) {
+async function listIssues(req, res, next) {
     try {
         const search = req.query.search;
+
         if (search !== undefined && typeof search !== "string") {
-            return res.status(400).json({ message: "search must be a single text value." });
+            return res.status(400).json({
+                message: "search must be a single text value."
+            });
         }
+
         const status = req.query.status;
+
         if (
             status !== undefined &&
-            (typeof status !== "string" || !["issued", "returned"].includes(status))
+            (typeof status !== "string" ||
+                !["issued", "returned"].includes(status))
         ) {
-            return res.status(400).json({ message: "status must be issued or returned." });
+            return res.status(400).json({
+                message: "status must be issued or returned."
+            });
         }
 
-        const term = search ? `%${search.trim()}%` : "";
-        let query = ISSUE_SELECT;
-        const parameters = [];
         const conditions = [];
+        const parameters = [];
 
-        if (term) {
+        if (search && search.trim()) {
+            parameters.push(`%${search.trim()}%`);
             conditions.push(`(
-                student.usn LIKE ? COLLATE NOCASE
-                   OR student.name LIKE ? COLLATE NOCASE
-                   OR book.isbn LIKE ? COLLATE NOCASE
-                   OR book.title LIKE ? COLLATE NOCASE
+                student.usn ILIKE $${parameters.length}
+                OR student.name ILIKE $${parameters.length}
+                OR book.isbn ILIKE $${parameters.length}
+                OR book.title ILIKE $${parameters.length}
             )`);
-            parameters.push(term, term, term, term);
         }
 
         if (status !== undefined) {
-            conditions.push("issue.status = ?");
             parameters.push(status);
+            conditions.push(`issue.status = $${parameters.length}`);
         }
 
-        if (conditions.length > 0) {
-            query += ` WHERE ${conditions.join(" AND ")}`;
+        let sql = ISSUE_SELECT;
+
+        if (conditions.length) {
+            sql += ` WHERE ${conditions.join(" AND ")}`;
         }
-        query += " ORDER BY issue.id DESC";
-        const issues = db.prepare(query).all(...parameters);
-        return res.status(200).json({ issues });
+
+        sql += " ORDER BY issue.id DESC";
+
+        const result = await query(sql, parameters);
+
+        return res.status(200).json({ issues: result.rows });
     } catch (error) {
         return next(error);
     }
 }
 
-const createIssueTransaction = db.transaction((studentId, bookId) => {
-    const student = db.prepare("SELECT id FROM students WHERE id = ?").get(studentId);
-    if (!student) {
-        return { error: "student_not_found" };
+async function createIssue(req, res, next) {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+        return res.status(400).json({
+            message: "Student and book IDs are required."
+        });
     }
 
-    const book = db
-        .prepare("SELECT id, available_copies FROM books WHERE id = ?")
-        .get(bookId);
-    if (!book) {
-        return { error: "book_not_found" };
-    }
-    if (book.available_copies < 1) {
-        return { error: "no_copies_available" };
-    }
+    const studentId = parsePositiveId(req.body.student_id);
+    const bookId = parsePositiveId(req.body.book_id);
 
-    const result = db
-        .prepare(
-            `INSERT INTO book_issues (
-                student_id, book_id, issue_date, due_date, return_date, status
-            ) VALUES (?, ?, date('now'), date('now', '+14 days'), NULL, 'issued')`
-        )
-        .run(studentId, bookId);
-    const issue = db.prepare(`${ISSUE_SELECT} WHERE issue.id = ?`).get(result.lastInsertRowid);
-
-    return { issue };
-}).immediate;
-
-const returnIssueTransaction = db.transaction((issueId) => {
-    const issue = db
-        .prepare("SELECT id, book_id, status FROM book_issues WHERE id = ?")
-        .get(issueId);
-    if (!issue) {
-        return { error: "issue_not_found" };
-    }
-    if (issue.status !== "issued") {
-        return { error: "already_returned" };
-    }
-
-    const book = db
-        .prepare("SELECT total_copies, available_copies FROM books WHERE id = ?")
-        .get(issue.book_id);
-    if (!book) {
-        return { error: "book_not_found" };
-    }
-    if (book.available_copies >= book.total_copies) {
-        return { error: "availability_at_limit" };
-    }
-
-    const returnedIssue = db
-        .prepare(
-            `UPDATE book_issues
-             SET return_date = date('now'), status = 'returned'
-             WHERE id = ? AND status = 'issued'`
-        )
-        .run(issueId);
-    if (returnedIssue.changes !== 1) {
-        return { error: "already_returned" };
-    }
-
-    const updatedIssue = db.prepare(`${ISSUE_SELECT} WHERE issue.id = ?`).get(issueId);
-    return { issue: updatedIssue };
-}).immediate;
-
-function returnIssue(req, res, next) {
-    const issueId = parsePositiveId(req.params.id);
-    if (issueId === null) {
-        return res.status(400).json({ message: "Issue ID must be a positive whole number." });
+    if (studentId === null || bookId === null) {
+        return res.status(400).json({
+            message: "student_id and book_id must be positive whole numbers."
+        });
     }
 
     try {
-        const result = returnIssueTransaction(issueId);
-        if (result.error === "issue_not_found") {
-            return res.status(404).json({ message: "Issue record not found." });
+        const result = await withTransaction(async (client) => {
+            const student = await client.query(
+                "SELECT id FROM students WHERE id = $1",
+                [studentId]
+            );
+
+            if (student.rowCount === 0) {
+                return { error: "student_not_found" };
+            }
+
+            // Lock the book row to prevent simultaneous issues
+            // from exceeding the available inventory.
+            const book = await client.query(
+                `SELECT id, available_copies
+                 FROM books
+                 WHERE id = $1
+                 FOR UPDATE`,
+                [bookId]
+            );
+
+            if (book.rowCount === 0) {
+                return { error: "book_not_found" };
+            }
+
+            if (book.rows[0].available_copies < 1) {
+                return { error: "no_copies_available" };
+            }
+
+            const inserted = await client.query(
+                `INSERT INTO book_issues (
+                    student_id,
+                    book_id,
+                    issue_date,
+                    due_date,
+                    return_date,
+                    status
+                 )
+                 VALUES (
+                    $1,
+                    $2,
+                    CURRENT_DATE,
+                    CURRENT_DATE + 14,
+                    NULL,
+                    'issued'
+                 )
+                 RETURNING id`,
+                [studentId, bookId]
+            );
+
+            const issueResult = await client.query(
+                `${ISSUE_SELECT} WHERE issue.id = $1`,
+                [inserted.rows[0].id]
+            );
+
+            return { issue: issueResult.rows[0] };
+        });
+
+        if (result.error === "student_not_found") {
+            return res.status(404).json({ message: "Student not found." });
         }
-        if (result.error === "already_returned") {
-            return res.status(409).json({ message: "This issue has already been returned." });
-        }
+
         if (result.error === "book_not_found") {
-            return res.status(409).json({ message: "The book for this issue no longer exists." });
+            return res.status(404).json({ message: "Book not found." });
         }
+
+        if (result.error === "no_copies_available") {
+            return res.status(409).json({
+                message: "No copies of this book are currently available."
+            });
+        }
+
+        return res.status(201).json({
+            message: "Book issued successfully.",
+            issue: result.issue
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function returnIssue(req, res, next) {
+    const issueId = parsePositiveId(req.params.id);
+
+    if (issueId === null) {
+        return res.status(400).json({
+            message: "Issue ID must be a positive whole number."
+        });
+    }
+
+    try {
+        const result = await withTransaction(async (client) => {
+            const issue = await client.query(
+                `SELECT id, book_id, status
+                 FROM book_issues
+                 WHERE id = $1
+                 FOR UPDATE`,
+                [issueId]
+            );
+
+            if (issue.rowCount === 0) {
+                return { error: "issue_not_found" };
+            }
+
+            if (issue.rows[0].status !== "issued") {
+                return { error: "already_returned" };
+            }
+
+            const book = await client.query(
+                `SELECT total_copies, available_copies
+                 FROM books
+                 WHERE id = $1
+                 FOR UPDATE`,
+                [issue.rows[0].book_id]
+            );
+
+            if (book.rowCount === 0) {
+                return { error: "book_not_found" };
+            }
+
+            if (
+                book.rows[0].available_copies >=
+                book.rows[0].total_copies
+            ) {
+                return { error: "availability_at_limit" };
+            }
+
+            await client.query(
+                `UPDATE book_issues
+                 SET return_date = CURRENT_DATE,
+                     status = 'returned'
+                 WHERE id = $1 AND status = 'issued'`,
+                [issueId]
+            );
+
+            const updated = await client.query(
+                `${ISSUE_SELECT} WHERE issue.id = $1`,
+                [issueId]
+            );
+
+            return { issue: updated.rows[0] };
+        });
+
+        if (result.error === "issue_not_found") {
+            return res.status(404).json({
+                message: "Issue record not found."
+            });
+        }
+
+        if (result.error === "already_returned") {
+            return res.status(409).json({
+                message: "This issue has already been returned."
+            });
+        }
+
+        if (result.error === "book_not_found") {
+            return res.status(409).json({
+                message: "The book for this issue no longer exists."
+            });
+        }
+
         if (result.error === "availability_at_limit") {
             return res.status(409).json({
                 message: "Book availability is already at its total copy count."
@@ -164,41 +272,6 @@ function returnIssue(req, res, next) {
 
         return res.status(200).json({
             message: "Book returned successfully.",
-            issue: result.issue
-        });
-    } catch (error) {
-        return next(error);
-    }
-}
-
-function createIssue(req, res, next) {
-    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
-        return res.status(400).json({ message: "Student and book IDs are required." });
-    }
-
-    const studentId = parsePositiveId(req.body.student_id);
-    const bookId = parsePositiveId(req.body.book_id);
-    if (studentId === null || bookId === null) {
-        return res.status(400).json({
-            message: "student_id and book_id must be positive whole numbers."
-        });
-    }
-
-    try {
-        const result = createIssueTransaction(studentId, bookId);
-
-        if (result.error === "student_not_found") {
-            return res.status(404).json({ message: "Student not found." });
-        }
-        if (result.error === "book_not_found") {
-            return res.status(404).json({ message: "Book not found." });
-        }
-        if (result.error === "no_copies_available") {
-            return res.status(409).json({ message: "No copies of this book are currently available." });
-        }
-
-        return res.status(201).json({
-            message: "Book issued successfully.",
             issue: result.issue
         });
     } catch (error) {

@@ -1,6 +1,7 @@
+
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const db = require("../database/connection").getDatabase();
+const { query } = require("../database/postgres");
 
 async function login(req, res, next) {
     const body = req.body;
@@ -19,11 +20,14 @@ async function login(req, res, next) {
     }
 
     try {
-        const admin = db
-            .prepare(
-                "SELECT id, name, email, password FROM admins WHERE email = ? COLLATE NOCASE"
-            )
-            .get(email.trim());
+        const result = await query(
+            `SELECT id, name, email, password
+             FROM admins
+             WHERE LOWER(email) = LOWER($1)`,
+            [email.trim()]
+        );
+
+        const admin = result.rows[0];
 
         if (!admin || !(await bcrypt.compare(password, admin.password))) {
             return res.status(401).json({ message: "Invalid email or password." });
@@ -68,11 +72,14 @@ async function studentLogin(req, res, next) {
     }
 
     try {
-        const student = db
-            .prepare(
-                "SELECT id, usn, name, password_hash FROM students WHERE usn = ? COLLATE NOCASE"
-            )
-            .get(usn.trim());
+        const result = await query(
+            `SELECT id, usn, name, password_hash
+             FROM students
+             WHERE LOWER(usn) = LOWER($1)`,
+            [usn.trim()]
+        );
+
+        const student = result.rows[0];
 
         if (
             !student ||
