@@ -22,7 +22,7 @@ function getPool() {
             connectionString,
             max: 5,
             idleTimeoutMillis: 30000,
-            connectionTimeoutMillis: 10000,
+            connectionTimeoutMillis: 30000,
             allowExitOnIdle: true
         });
 
